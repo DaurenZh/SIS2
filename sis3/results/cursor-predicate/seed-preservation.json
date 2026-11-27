@@ -1,0 +1,14 @@
+{
+  "verified": true,
+  "checked_at": "2026-11-27T23:00:53.009192Z",
+  "rows": {
+    "users": 20000,
+    "images": 1000000,
+    "likes": 3000000,
+    "comments": 1000000,
+    "share_links": 100000,
+    "idempotency": 250000
+  },
+  "indexes_unchanged": true,
+  "counter_mismatches": 0
+}

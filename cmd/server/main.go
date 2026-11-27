@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/DaurenZh/SIS2/internal/database"
 	"github.com/DaurenZh/SIS2/internal/observability"
 	"github.com/DaurenZh/SIS2/internal/service"
 	"github.com/DaurenZh/SIS2/internal/storage"
@@ -30,14 +31,18 @@ func run() error {
 	restAddr := flag.String("rest-addr", ":8080", "REST address")
 	metricsAddr := flag.String("metrics-addr", "", "optional Prometheus HTTP address, e.g. :9095 (disabled by default)")
 	readyFile := flag.String("ready-file", "", "optional PID file written after all listeners bind")
-	dbPath := flag.String("db", "sis2.db", "SQLite file")
+	databaseURL := flag.String("database-url", os.Getenv("DATABASE_URL"), "PostgreSQL URL (defaults to DATABASE_URL)")
+	maxOpen := flag.Int("db-max-open", 1, "maximum database connections; baseline is 1")
+	maxIdle := flag.Int("db-max-idle", 1, "maximum idle database connections")
 	objectRoot := flag.String("objects", "objects", "local object directory if MINIO_ENDPOINT unset")
 	faultMethod := flag.String("fault-method", "CreateImage", "operation to inject faults into")
 	before := flag.Int64("fail-before", 0, "first N matching calls fail before execution")
 	after := flag.Int64("fail-after", 0, "next N matching calls lose their response AFTER commit")
 	delay := flag.Duration("delay", 0, "cancellable delay before each matching call")
 	flag.Parse()
-	svc, err := service.NewPersistentServer(*dbPath)
+	startup, cancelStartup := context.WithTimeout(context.Background(), 30*time.Second)
+	svc, err := service.NewPostgresServer(startup, database.Config{URL: *databaseURL, MaxOpen: *maxOpen, MaxIdle: *maxIdle})
+	cancelStartup()
 	if err != nil {
 		return err
 	}
@@ -72,6 +77,7 @@ func run() error {
 	var restHandler http.Handler = transport.NewRESTHandler(svc, objects, f)
 	if *metricsAddr != "" {
 		metrics = observability.New()
+		metrics.TrackPool(svc.PoolStats)
 		restHandler = metrics.HTTP(restHandler)
 		mux := http.NewServeMux()
 		mux.Handle("GET /metrics", metrics.Handler())

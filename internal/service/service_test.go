@@ -9,6 +9,7 @@ import (
 	"github.com/DaurenZh/SIS2/internal/client"
 	"github.com/DaurenZh/SIS2/internal/imagev1"
 	"github.com/DaurenZh/SIS2/internal/service"
+	"github.com/DaurenZh/SIS2/internal/testdb"
 	"github.com/DaurenZh/SIS2/internal/transport"
 
 	"google.golang.org/grpc"
@@ -16,8 +17,8 @@ import (
 )
 
 func TestMetadataPersistsAcrossServerInstances(t *testing.T) {
-	path := t.TempDir() + "/images.db"
-	first, err := service.NewPersistentServer(path)
+	cfg := testdb.Config(t)
+	first, err := service.NewPostgresServer(context.Background(), cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +32,7 @@ func TestMetadataPersistsAcrossServerInstances(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	second, err := service.NewPersistentServer(path)
+	second, err := service.NewPostgresServer(context.Background(), cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,8 +55,8 @@ func TestMetadataPersistsAcrossServerInstances(t *testing.T) {
 	}
 }
 
-func TestSocialMetadataUsesSQLite(t *testing.T) {
-	svc := service.NewServer()
+func TestSocialMetadataUsesPostgreSQL(t *testing.T) {
+	svc := newTestServer(t)
 	defer svc.Close()
 	ctx := context.Background()
 	user, err := svc.CreateUser(ctx, &imagev1.CreateUserRequest{Username: "alice"})
@@ -108,7 +109,7 @@ func testClient(t *testing.T, timeout time.Duration, attempts int) (*client.Clie
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc := service.NewServer()
+	svc := newTestServer(t)
 	server := transport.NewGRPCServer(svc)
 	go server.Serve(listener)
 	conn, err := grpc.NewClient(listener.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
@@ -143,4 +144,14 @@ func TestDeadlineStopsRetries(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected deadline error")
 	}
+}
+
+func newTestServer(t *testing.T) *service.Server {
+	t.Helper()
+	s, err := service.NewPostgresServer(context.Background(), testdb.Config(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	return s
 }

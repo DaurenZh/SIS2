@@ -1,0 +1,103 @@
+[
+  {
+    "query": "expiry_candidates",
+    "execution_ms": 14.85,
+    "planning_ms": 0.456,
+    "shared_hit_blocks": 92,
+    "shared_read_blocks": 10324,
+    "rows_removed_by_filter": 237501,
+    "indexes": [],
+    "nodes": [
+      "Limit",
+      "Gather Merge",
+      "Sort",
+      "Seq Scan"
+    ]
+  },
+  {
+    "query": "expiry_delete_all",
+    "execution_ms": 80.99,
+    "planning_ms": 0.043,
+    "shared_hit_blocks": 23082,
+    "shared_read_blocks": 10043,
+    "rows_removed_by_filter": 237500,
+    "indexes": [],
+    "nodes": [
+      "ModifyTable",
+      "Seq Scan"
+    ]
+  },
+  {
+    "query": "image_lookup",
+    "execution_ms": 0.278,
+    "planning_ms": 0.068,
+    "shared_hit_blocks": 1,
+    "shared_read_blocks": 3,
+    "rows_removed_by_filter": 0,
+    "indexes": [
+      "images_pkey"
+    ],
+    "nodes": [
+      "Index Scan"
+    ]
+  },
+  {
+    "query": "like_pair_probe",
+    "execution_ms": 2.041,
+    "planning_ms": 2.753,
+    "shared_hit_blocks": 0,
+    "shared_read_blocks": 5,
+    "rows_removed_by_filter": 0,
+    "indexes": [
+      "likes_pkey"
+    ],
+    "nodes": [
+      "Index Only Scan"
+    ]
+  },
+  {
+    "query": "owner_deep_cursor",
+    "execution_ms": 1.822,
+    "planning_ms": 0.051,
+    "shared_hit_blocks": 11326,
+    "shared_read_blocks": 0,
+    "rows_removed_by_filter": 11111,
+    "indexes": [
+      "images_by_owner"
+    ],
+    "nodes": [
+      "Limit",
+      "Index Scan"
+    ]
+  },
+  {
+    "query": "owner_large_first",
+    "execution_ms": 0.03,
+    "planning_ms": 0.025,
+    "shared_hit_blocks": 27,
+    "shared_read_blocks": 0,
+    "rows_removed_by_filter": 2,
+    "indexes": [
+      "images_by_owner"
+    ],
+    "nodes": [
+      "Limit",
+      "Index Scan"
+    ]
+  },
+  {
+    "query": "owner_normal_first",
+    "execution_ms": 3.174,
+    "planning_ms": 0.025,
+    "shared_hit_blocks": 1,
+    "shared_read_blocks": 28,
+    "rows_removed_by_filter": 4,
+    "indexes": [
+      "images_by_owner"
+    ],
+    "nodes": [
+      "Limit",
+      "Index Scan"
+    ]
+  }
+]

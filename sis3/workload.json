@@ -1,0 +1,222 @@
+{
+  "purpose": "SIS #3 proposed workload and schema decisions; design specification, not measured results",
+  "database": "PostgreSQL",
+  "scope": {
+    "metadata": "PostgreSQL",
+    "image_bytes": "existing MinIO/local object storage",
+    "transport_for_comparisons": "gRPC held constant",
+    "cache": "disabled during database tuning measurements"
+  },
+  "production_estimates": {
+    "status": "Hypothetical SIS #1 assumptions, not observed production traffic",
+    "daily_active_users": 100000000,
+    "views_per_user_per_day": 50,
+    "daily_activity": {
+      "image_views": 5000000000,
+      "create_image": 10000000,
+      "complete_upload": 10000000,
+      "like_image": 150000000,
+      "create_comment": 50000000,
+      "create_share_link": 10000000
+    },
+    "average_activity_per_second": {
+      "image_views": 57870.37,
+      "create_image": 115.741,
+      "complete_upload": 115.741,
+      "like_image": 1736.111,
+      "create_comment": 578.704,
+      "create_share_link": 115.741
+    },
+    "peak_factor": 3,
+    "peak_factor_is_assumption": true,
+    "write_api_calls_per_day": 230000000,
+    "notes": [
+      "Image views are not automatically metadata requests; caching, CDN and list batching change the mapping.",
+      "CreateImage and CompleteUpload are counted as separate API calls.",
+      "API calls, business row changes and SQL statements are different quantities.",
+      "Registration, edit/delete and worker activity are not quantified by the supplied daily assumptions.",
+      "Live storage depends on per-entity growth, retention and actual PostgreSQL table/index sizes."
+    ]
+  },
+  "lab_dataset": {
+    "status": "Initial proposed scale; adjust after measuring seed time and relation sizes",
+    "users": 20000,
+    "images": 1000000,
+    "likes": 3000000,
+    "comments": 1000000,
+    "share_links": 100000,
+    "idempotency_records": 250000,
+    "image_status_percent": {
+      "READY": 90,
+      "PENDING": 5,
+      "DELETED": 5
+    },
+    "caption_characters": {
+      "typical": 80,
+      "edge": 1000
+    },
+    "time_span_months": 12,
+    "skew": {
+      "model": "80% of read targets drawn from a 20% hot set, plus an explicit large-owner case",
+      "is_assumption": true,
+      "large_owner_images": 50000
+    },
+    "seeding_rules": [
+      "Create real users before images and interactions.",
+      "Use unique image/user pairs for seed likes.",
+      "Generate payloads once and reuse identical data across comparable stages.",
+      "Include both expired and live idempotency records; measure the expired fraction."
+    ]
+  },
+  "mixed_profile": {
+    "status": "Representative lab mix, chosen for analysis; not an exact conversion of SIS #1 view counts",
+    "operation_percent": {
+      "GetImage": 85,
+      "ListUserImages": 10,
+      "LikeImage": 3,
+      "CreateComment": 1,
+      "CreateImage": 1
+    },
+    "list_limit": 20,
+    "rules": [
+      "Fresh keys for new writes; measure replays separately.",
+      "Use new like pairs when measuring insertion throughput; report duplicates separately.",
+      "Use valid ready image/user IDs for interactions.",
+      "CompleteUpload, UpdateImage, DeleteImage and share creation remain correctness-tested; use separate targeted scenarios when needed."
+    ]
+  },
+  "targeted_profiles": [
+    {
+      "name": "image_lookup",
+      "operation": "GetImage",
+      "purpose": "Already-indexed primary-key lookup: control case; do not assume a large index-tuning gain."
+    },
+    {
+      "name": "owner_first_page",
+      "operation": "ListUserImages",
+      "purpose": "Filter owner and READY status, return latest 20."
+    },
+    {
+      "name": "owner_deep_cursor",
+      "operation": "ListUserImages",
+      "cursor_depth_rows": 10000,
+      "purpose": "Test a large owner; compare the existing OR cursor predicate with a PostgreSQL row-value comparison."
+    },
+    {
+      "name": "idempotency_expiry",
+      "operation": "maintenance",
+      "purpose": "Find/delete expired records in bounded batches; compare plans and rows/buffers touched."
+    },
+    {
+      "name": "like_insert_and_contention",
+      "operation": "LikeImage",
+      "purpose": "Measure new likes and counter updates under distributed and single-hot-image traffic."
+    },
+    {
+      "name": "like_partition_probe",
+      "operation": "database_query",
+      "purpose": "Check an image/user like pair with image_id in the predicate; prove partition pruning without adding a public RPC."
+    },
+    {
+      "name": "replica_visibility",
+      "operation": "consistency_test",
+      "purpose": "Pause replay, write to primary, observe stale replica data, verify primary read-your-writes and catch-up."
+    }
+  ],
+  "schema_decisions": {
+    "tables": [
+      "users",
+      "images",
+      "comments",
+      "likes",
+      "share_links",
+      "idempotency"
+    ],
+    "ids": "Keep existing prefixed identifiers as text for compatibility; do not claim these occupy 16-byte UUID storage.",
+    "timestamps": "Use timestamptz internally; serialize to existing API timestamp strings.",
+    "image_by_owner": "Use an index on images rather than a separate denormalized ImageByOwner table.",
+    "counters": "Keep counters on images for baseline compatibility; use atomic updates and RETURNING, and measure the hot-row limitation.",
+    "unused_features": "Do not add password hashes, tags or image variants solely for the tuning assignment.",
+    "idempotency": "Preserve atomic business-write plus saved-response semantics with PostgreSQL-safe concurrent key handling; remove the legacy redundant per-image idempotency column in the new PostgreSQL schema.",
+    "foreign_keys": "Use real owner/user/image references; adapt seed and tests rather than inserting nonexistent owners.",
+    "partition_candidate": {
+      "table": "likes",
+      "method": "HASH",
+      "key": "image_id",
+      "partitions": 8,
+      "primary_key": [
+        "image_id",
+        "user_id"
+      ],
+      "reason": "Fits the existing uniqueness key and image-scoped interaction access; leaves ID-only image lookups unchanged.",
+      "status": "Candidate to validate with EXPLAIN and measured cost, not an assumed speedup."
+    },
+    "candidate_indexes": [
+      {
+        "table": "images",
+        "columns": [
+          "owner_id",
+          "created_at DESC",
+          "image_id DESC"
+        ],
+        "predicate": "status = 'READY'",
+        "reason": "Owner list access pattern; compare with the existing full owner index."
+      },
+      {
+        "table": "idempotency",
+        "columns": [
+          "expires_at",
+          "key"
+        ],
+        "reason": "Bounded expiry cleanup without scanning all live records."
+      }
+    ],
+    "replica_routing": "Primary for writes, idempotency, and fresh/read-your-writes lookups; explicit replica opt-in for lag-tolerant lists with health/lag checks and fallback."
+  },
+  "measurement": {
+    "baseline": "PostgreSQL with constraints and current useful indexes, primary-only routing, bounded one-connection application pool.",
+    "stages": [
+      "working PostgreSQL baseline",
+      "query/index changes",
+      "pool-size sweep",
+      "partitioning comparison at fixed pool/index settings",
+      "primary-only versus eligible replica reads"
+    ],
+    "app_pool_sizes_to_test": [
+      1,
+      5,
+      20,
+      100
+    ],
+    "concurrency_to_test": [
+      1,
+      16,
+      64
+    ],
+    "warmup_seconds": 10,
+    "measurement_seconds": 30,
+    "repetitions": 3,
+    "outer_client_attempts": 1,
+    "metrics": [
+      "p50_ms",
+      "p95_ms",
+      "p99_ms",
+      "throughput",
+      "errors",
+      "pool_wait_count",
+      "pool_wait_duration",
+      "active_database_connections",
+      "index_bytes",
+      "table_bytes",
+      "transaction_retry_count"
+    ],
+    "query_evidence": "EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) with representative parameters and refreshed statistics.",
+    "rules": [
+      "Change one variable for each attribution experiment.",
+      "Keep dataset, requests and resource limits comparable; disclose extra resources for the replica stage.",
+      "Record regressions and no-gain outcomes.",
+      "Do not treat EXPLAIN instrumentation timing as end-to-end client latency.",
+      "Record offered load and coordinated-omission limitations of closed-loop tests."
+    ]
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "workload": "mix",
+  "layer": "grpc",
+  "run_id": "r2-mix-c1",
+  "started_at": "2026-11-27T22:06:43.772842Z",
+  "dataset_version": "sis3-v1",
+  "concurrency": 1,
+  "warmup_seconds": 10.000319667,
+  "requested_seconds": 30,
+  "elapsed_seconds": 30.001284833,
+  "timeout_seconds": 2,
+  "attempts": 74222,
+  "retries": 0,
+  "rps": 2473.9607124545314,
+  "summary": {
+    "requests": 74222,
+    "errors": 0,
+    "p50_ms": 0.287,
+    "p95_ms": 1.337458,
+    "p99_ms": 2.518583,
+    "max_ms": 13.049375
+  },
+  "operations": {
+    "CreateComment": {
+      "requests": 742,
+      "errors": 0,
+      "p50_ms": 2.666125,
+      "p95_ms": 3.197625,
+      "p99_ms": 5.430041,
+      "max_ms": 6.6215
+    },
+    "CreateImage": {
+      "requests": 742,
+      "errors": 0,
+      "p50_ms": 1.900708,
+      "p95_ms": 2.264167,
+      "p99_ms": 3.826375,
+      "max_ms": 5.49175
+    },
+    "GetImage": {
+      "requests": 63092,
+      "errors": 0,
+      "p50_ms": 0.277708,
+      "p95_ms": 0.379875,
+      "p99_ms": 0.512209,
+      "max_ms": 2.2525
+    },
+    "LikeImage": {
+      "requests": 2226,
+      "errors": 0,
+      "p50_ms": 1.84025,
+      "p95_ms": 3.174042,
+      "p99_ms": 5.348875,
+      "max_ms": 13.049375
+    },
+    "ListUserImages": {
+      "requests": 7420,
+      "errors": 0,
+      "p50_ms": 0.475916,
+      "p95_ms": 0.845875,
+      "p99_ms": 1.315916,
+      "max_ms": 4.12625
+    }
+  },
+  "error_codes": {},
+  "pool_before": {
+    "wait_count": 0,
+    "wait_seconds": 0,
+    "open": 1,
+    "in_use": 0,
+    "limit": 1
+  },
+  "pool_after": {
+    "wait_count": 0,
+    "wait_seconds": 0,
+    "open": 1,
+    "in_use": 0,
+    "limit": 1
+  },
+  "pool_wait_count": 0,
+  "pool_wait_seconds": 0,
+  "sampled_peak_open": 1,
+  "sampled_peak_in_use": 1,
+  "sampling_errors": 0,
+  "row_growth_including_warmup": {
+    "comments": 957,
+    "idempotency": 1914,
+    "images": 957,
+    "likes": 2871,
+    "share_links": 0
+  },
+  "warmup_operations": {
+    "CreateComment": {
+      "requests": 215,
+      "errors": 0,
+      "p50_ms": 2.711792,
+      "p95_ms": 3.41925,
+      "p99_ms": 4.337625,
+      "max_ms": 6.800791
+    },
+    "CreateImage": {
+      "requests": 215,
+      "errors": 0,
+      "p50_ms": 2.087875,
+      "p95_ms": 2.54025,
+      "p99_ms": 3.882917,
+      "max_ms": 5.14175
+    },
+    "GetImage": {
+      "requests": 18360,
+      "errors": 0,
+      "p50_ms": 0.288,
+      "p95_ms": 0.537125,
+      "p99_ms": 0.652334,
+      "max_ms": 2.587791
+    },
+    "LikeImage": {
+      "requests": 645,
+      "errors": 0,
+      "p50_ms": 1.964,
+      "p95_ms": 2.507875,
+      "p99_ms": 4.158958,
+      "max_ms": 6.090375
+    },
+    "ListUserImages": {
+      "requests": 2159,
+      "errors": 0,
+      "p50_ms": 0.563167,
+      "p95_ms": 2.478625,
+      "p99_ms": 3.031958,
+      "max_ms": 6.367833
+    }
+  },
+  "row_growth_verified": true,
+  "repeat": 2
+}

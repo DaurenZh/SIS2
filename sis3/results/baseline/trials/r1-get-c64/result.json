@@ -1,0 +1,72 @@
+{
+  "workload": "get",
+  "layer": "grpc",
+  "run_id": "r1-get-c64",
+  "started_at": "2026-11-27T21:51:01.686014Z",
+  "dataset_version": "sis3-v1",
+  "concurrency": 64,
+  "warmup_seconds": 10.018295708,
+  "requested_seconds": 30,
+  "elapsed_seconds": 30.0152085,
+  "timeout_seconds": 2,
+  "attempts": 116886,
+  "retries": 0,
+  "rps": 3894.225822219426,
+  "summary": {
+    "requests": 116886,
+    "errors": 0,
+    "p50_ms": 11.443917,
+    "p95_ms": 48.643125,
+    "p99_ms": 74.903375,
+    "max_ms": 208.051292
+  },
+  "operations": {
+    "GetImage": {
+      "requests": 116886,
+      "errors": 0,
+      "p50_ms": 11.443917,
+      "p95_ms": 48.643125,
+      "p99_ms": 74.903375,
+      "max_ms": 208.051292
+    }
+  },
+  "error_codes": {},
+  "pool_before": {
+    "wait_count": 32171,
+    "wait_seconds": 628.44092702,
+    "open": 1,
+    "in_use": 0,
+    "limit": 1
+  },
+  "pool_after": {
+    "wait_count": 149056,
+    "wait_seconds": 2512.405409732,
+    "open": 1,
+    "in_use": 0,
+    "limit": 1
+  },
+  "pool_wait_count": 116885,
+  "pool_wait_seconds": 1883.964482712,
+  "sampled_peak_open": 1,
+  "sampled_peak_in_use": 1,
+  "sampling_errors": 0,
+  "row_growth_including_warmup": {
+    "comments": 0,
+    "idempotency": 0,
+    "images": 0,
+    "likes": 0,
+    "share_links": 0
+  },
+  "warmup_operations": {
+    "GetImage": {
+      "requests": 32172,
+      "errors": 0,
+      "p50_ms": 13.628667,
+      "p95_ms": 59.856542,
+      "p99_ms": 94.03275,
+      "max_ms": 223.267417
+    }
+  },
+  "row_growth_verified": true,
+  "repeat": 1
+}

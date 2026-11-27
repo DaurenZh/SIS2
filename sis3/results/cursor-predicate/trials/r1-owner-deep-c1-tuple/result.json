@@ -1,0 +1,74 @@
+{
+  "workload": "owner-deep",
+  "layer": "grpc",
+  "run_id": "r1-owner-deep-c1-tuple",
+  "started_at": "2026-11-27T22:42:27.897628Z",
+  "dataset_version": "sis3-v1",
+  "concurrency": 1,
+  "warmup_seconds": 10.000436083,
+  "requested_seconds": 30,
+  "elapsed_seconds": 30.000547083,
+  "timeout_seconds": 2,
+  "attempts": 54940,
+  "retries": 0,
+  "rps": 1831.2999375645418,
+  "summary": {
+    "requests": 54940,
+    "errors": 0,
+    "p50_ms": 0.522709,
+    "p95_ms": 0.669958,
+    "p99_ms": 0.922,
+    "max_ms": 9.012708
+  },
+  "operations": {
+    "ListUserImages": {
+      "requests": 54940,
+      "errors": 0,
+      "p50_ms": 0.522709,
+      "p95_ms": 0.669958,
+      "p99_ms": 0.922,
+      "max_ms": 9.012708
+    }
+  },
+  "error_codes": {},
+  "pool_before": {
+    "wait_count": 0,
+    "wait_seconds": 0,
+    "open": 1,
+    "in_use": 0,
+    "limit": 1
+  },
+  "pool_after": {
+    "wait_count": 0,
+    "wait_seconds": 0,
+    "open": 1,
+    "in_use": 0,
+    "limit": 1
+  },
+  "pool_wait_count": 0,
+  "pool_wait_seconds": 0,
+  "sampled_peak_open": 1,
+  "sampled_peak_in_use": 1,
+  "sampling_errors": 0,
+  "row_growth_including_warmup": {
+    "comments": 0,
+    "idempotency": 0,
+    "images": 0,
+    "likes": 0,
+    "share_links": 0
+  },
+  "warmup_operations": {
+    "ListUserImages": {
+      "requests": 18237,
+      "errors": 0,
+      "p50_ms": 0.526458,
+      "p95_ms": 0.664417,
+      "p99_ms": 0.894209,
+      "max_ms": 4.61375
+    }
+  },
+  "row_growth_verified": true,
+  "variant": "tuple",
+  "repeat": 1,
+  "schema_sha256": "8b291a51417d36ed470b9557857da1e0b1c4e2888b241c85b4aac57d5d9822bd"
+}

@@ -1,0 +1,99 @@
+{
+  "stage": "cursor-predicate",
+  "started_utc": "2026-11-27T22:41:32.188428+00:00",
+  "template": "sis3_seed_v1",
+  "matrix": [
+    [
+      "owner-deep",
+      1
+    ],
+    [
+      "owner-deep",
+      16
+    ],
+    [
+      "owner-deep",
+      64
+    ],
+    [
+      "get",
+      16
+    ]
+  ],
+  "variants": [
+    "baseline",
+    "tuple"
+  ],
+  "warmup": "10s",
+  "duration": "30s",
+  "repetitions": 3,
+  "pair_order": "baseline/tuple, tuple/baseline, baseline/tuple",
+  "one_production_change_verified": true,
+  "production_changes": [
+    "internal/query/images.go"
+  ],
+  "schema_sha256": "8b291a51417d36ed470b9557857da1e0b1c4e2888b241c85b4aac57d5d9822bd",
+  "seed_manifest_sha256": "dc150b1b8d30c2c95b6ff7e2fa20a6c770f69ec8534b99b24e6f2ab64622610f",
+  "server_binary_sha256": {
+    "baseline": "7a845192ac62bb00ebe5bc38fb053b855bbe6e369dc76aec0dfc9e824ea2da9e",
+    "tuple": "a2bf969600749ca7f4a00183386801837958beff54a08b34e73ff3cbedcf56fe"
+  },
+  "dblab_binary_sha256": {
+    "baseline": "d7131d2307411887c2cc9d0e26ccc69c5c237a2c1166b34976712032a4903e72",
+    "tuple": "439591788daa1ee3af24d6b541852f6d8e03e0e9762494063eba47e34d96bdbc"
+  },
+  "client_binary_sha256": "2deb9a3402fb30ca26a2d899e3c1649c83baf0d172bbd930e2724a1cc34e9dee",
+  "go": "go version go1.27.1 darwin/arm64",
+  "build_flags": [
+    "-trimpath",
+    "-buildvcs=false"
+  ],
+  "postgres_container": {
+    "nano_cpus": 2000000000,
+    "memory_bytes": 2147483648,
+    "image": "sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71"
+  },
+  "pool_max_open": 1,
+  "pool_max_idle": 1,
+  "attempts": 1,
+  "timeout": "2s",
+  "transport": "same gRPC client binary; cleartext loopback; separate processes; GOMAXPROCS=2 each",
+  "isolation": "fresh FILE_COPY seed clone per variant/trial, checkpoint outside timed window",
+  "source_sha256": {
+    "cmd/benchmark/main.go": "6270f8b666f3446bf1e2eaf4d082efaf9c7ea1f278cfde883983a815de901745",
+    "cmd/dbbench/main.go": "93eb5696166194b83c7da1118d235207d432c158b3f0fe7ff8fbc8af8942243b",
+    "cmd/dblab/main.go": "aa7e2529713002690d1f69f68c1543ea9c8ab17fbbb4957bf2c73357f5a8206b",
+    "cmd/migrate/main.go": "4f54a52b571bdff9d2bd32b32ec3196d25a52edf0c7714d765b8575b968765ab",
+    "cmd/server/main.go": "2bbb4416e3fa22cdb6bff5b0ad17fc49b0ad7722076ab14c0f73ef4954641f34",
+    "compose.postgres.yaml": "e1ccc2fb0dade7e6cbfe37edda486790679b213fbdb4d2987c6211de78b21bd0",
+    "go.mod": "78ba6fad587610696b8c360a693b8893eecb2b7e5fdaeed4c96d49fda36d87ab",
+    "go.sum": "1c17135703b829fd1c5075f9cdb5f043ed15c94891a72841e30328a05adcccce",
+    "internal/client/client.go": "272b26f7eba87f8f18eefd851062121188e668b2c7feaeff12c60578f10ae8dd",
+    "internal/database/database.go": "7227bce398ad04a3495d90f8d50645c75bd4f87bcc9f26ccb237776f8be5521c",
+    "internal/imagev1/image.pb.go": "a34d44bba24f27e5c8850e1b74ce915ea48f2321705b6bb546e2b4f05364119f",
+    "internal/imagev1/image_grpc.pb.go": "f2fe38aac6039119e7708e9b0824c04868feda7263e3b5f84d08916d416fd9ca",
+    "internal/lab/dataset.go": "5293465455530bcf4d52c39416131ca1e92b680d06f82da57701a7c61ac6d21e",
+    "internal/lab/evidence.go": "1881310d6958b9b6c3c64fddf4b5a23f62e6fbef7ffec2d258bbbccb7fc5063b",
+    "internal/lab/seed.go": "3bdfb4139cdca34db517b866585a071b2b3caf3f7fcd917ed8bb596104421cec",
+    "internal/observability/metrics.go": "633f55b3cc7f0a6f42dd13bbab3541cb54a11cfb9d89bc5df5500eeb3e830b41",
+    "internal/query/images.go": "64eb820a6b8856935eb118e5c572751a0533b0a5851145239352d713856f36d7",
+    "internal/rpcspec/rpc.go": "2cc2a2b90e0653a505b861a1cfbbc2b1d7dda5ea85f66b42ea99a8b6ee18fc0c",
+    "internal/service/service.go": "68690adaca25cd035f299348a18c26bb434b18ebc2dce623646f3f1eaae31362",
+    "internal/storage/storage.go": "78451c3580686abee677a9727d95a4bf535ed38db295b33492ea250a5e564c2a",
+    "internal/testdb/testdb.go": "752a91974331998718615a38680f9e3a6ae32ff0a525fe919a2a0d896f5aaa8c",
+    "internal/transport/transport.go": "76a9b753aa88b520a03d19b81a39c89e5fe3e4c282ddb51c7a4cf9fc14e85804",
+    "internal/transport/upload.go": "5ca02f512efca2719d17d1f4527a930ef98464d7aa9629e56b45562c5285c32e",
+    "scripts/sis3-cursor-report.py": "9a6a5cb5d9ce219ea9ccc4bbbbfe1f13a0783dbed706711972779536459e6f5e",
+    "scripts/sis3-cursor.py": "ccfb297c4978f70b27dbb0d6a894cef5521dabdaecd12215c6caf8e6ba814dc0",
+    "scripts/sis3_common.py": "73d89b7cc8aae7e6fdeb86d8157447122eefcc6809dfbe1d0afba36a0aaeb574"
+  },
+  "finished_utc": "2026-11-27T22:58:16.698195+00:00",
+  "completed_trials": 24,
+  "report_postprocessing": {
+    "regenerated_at": "2026-11-27T22:59:54.319951+00:00",
+    "reason": "Python 3.9 timestamp parser normalization for variable-length Go RFC3339Nano fractional seconds; raw measurements unchanged",
+    "script": "scripts/sis3-cursor-report.py",
+    "sha256": "e2875fca48b269429d7fe8405c14e2ad92a52aa556492cc23986742e17405ea9",
+    "original_script": "reporter-at-measurement.py"
+  }
+}

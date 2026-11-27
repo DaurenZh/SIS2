@@ -13,7 +13,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/DaurenZh/SIS2/internal/service"
 	"github.com/DaurenZh/SIS2/internal/transport"
 )
 
@@ -44,7 +43,7 @@ func (failedObjectReader) Read([]byte) (int, error) {
 }
 
 func TestFailedDownloadIsNotAcceptedAsComplete(t *testing.T) {
-	svc := service.NewServer()
+	svc := newTestServer(t)
 	defer svc.Close()
 	server := httptest.NewServer(transport.NewRESTHandler(svc, &outageStore{}))
 	defer server.Close()
@@ -58,7 +57,7 @@ func TestFailedDownloadIsNotAcceptedAsComplete(t *testing.T) {
 	}
 }
 func TestUploadReplaySkipsUnavailableStorage(t *testing.T) {
-	svc := service.NewServer()
+	svc := newTestServer(t)
 	defer svc.Close()
 	objects := &outageStore{}
 	server := httptest.NewServer(transport.NewRESTHandler(svc, objects))

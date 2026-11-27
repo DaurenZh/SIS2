@@ -9,13 +9,14 @@ import (
 	"time"
 
 	pb "github.com/DaurenZh/SIS2/internal/imagev1"
+	"github.com/DaurenZh/SIS2/internal/testdb"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 func TestExpiryAndRollback(t *testing.T) {
-	s := NewServer()
+	s := newInternalTestServer(t)
 	defer s.Close()
 	ctx := context.Background()
 	r := &pb.CreateImageRequest{IdempotencyKey: "ttl", OwnerId: "owner", Caption: "first"}
@@ -27,7 +28,7 @@ func TestExpiryAndRollback(t *testing.T) {
 	if _, err = s.CreateImage(ctx, r); status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("conflict: %v", err)
 	}
-	if _, err = s.db.Exec(`UPDATE idempotency SET expires_at=? WHERE key='ttl'`, time.Now().Add(-time.Second).UnixMilli()); err != nil {
+	if _, err = s.db.Exec(`UPDATE idempotency SET expires_at=$1 WHERE key='ttl'`, time.Now().Add(-time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	second, err := s.CreateImage(ctx, r)
@@ -49,7 +50,7 @@ func TestExpiryAndRollback(t *testing.T) {
 	}
 }
 func TestAfterCommitCancellationDoesNotUndoWrite(t *testing.T) {
-	s := NewServer()
+	s := newInternalTestServer(t)
 	defer s.Close()
 	r := &pb.CreateImageRequest{IdempotencyKey: "committed", OwnerId: "owner", ResponseDelayMs: 1000}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
@@ -72,7 +73,7 @@ func TestAfterCommitCancellationDoesNotUndoWrite(t *testing.T) {
 }
 
 func TestPaginationWithIdenticalTimestamps(t *testing.T) {
-	s := NewServer()
+	s := newInternalTestServer(t)
 	defer s.Close()
 	ctx := context.Background()
 	ids := make([]string, 5)
@@ -108,4 +109,14 @@ func TestPaginationWithIdenticalTimestamps(t *testing.T) {
 	if !slices.Equal(ids, got) {
 		t.Fatalf("tie pagination: got %v want %v", got, ids)
 	}
+}
+
+func newInternalTestServer(t *testing.T) *Server {
+	t.Helper()
+	s, err := NewPostgresServer(context.Background(), testdb.Config(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	return s
 }

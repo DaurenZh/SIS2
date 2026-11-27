@@ -28,7 +28,12 @@ export const options = {
 export function setup() {
   // Identical REST setup for either variant; only custom operation_* metrics
   // below measure the workload. Setup does not represent gRPC load latency.
-  const owner = `k6-${Date.now()}`;
+  const runID = `k6-${Date.now()}`;
+  const user = http.post(`${base}/v1/users`, JSON.stringify({
+    username: runID, idempotency_key: `${runID}-user`,
+  }), { headers: { 'Content-Type': 'application/json' }, tags: { name: 'setup-user' } });
+  if (user.status !== 201) throw new Error(`setup user failed: ${user.status} ${user.body}`);
+  const owner = user.json('user.user_id');
   const images = [];
   for (let i = 0; i < 40; i++) {
     const response = http.post(`${base}/v1/images`, JSON.stringify({

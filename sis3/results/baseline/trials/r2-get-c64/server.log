@@ -1,0 +1,4 @@
+2026/11/28 03:11:27 object storage: local directory /Users/dauren/BackendHighLoaded/SIS2/sis3/results/baseline/trials/r2-get-c64/objects
+2026/11/28 03:11:27 Prometheus metrics 127.0.0.1:19095/metrics
+2026/11/28 03:11:27 REST 127.0.0.1:18080 (JSON)
+2026/11/28 03:11:27 gRPC 127.0.0.1:19090 (Protobuf)

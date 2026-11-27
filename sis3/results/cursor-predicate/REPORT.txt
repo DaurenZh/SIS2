@@ -1,0 +1,76 @@
+SIS3 CURSOR-PREDICATE EXPERIMENT
+===================================================================================================================
+
+One application change: replace the cursor OR predicate with a row-value comparison.
+Before: created_at < $2 OR (created_at = $2 AND image_id < $3)
+After:  (created_at, image_id) < ($2, $3)
+Both columns are NOT NULL; the timestamp and ID form the same descending pagination order.
+
+Trials: 24; repetitions per variant/configuration: 3
+Warmup: 10s; measurement: 30s
+Pool max-open=max-idle=1; one primary limited to two CPUs and 2 GiB; no new indexes.
+Same seed template, fresh FILE_COPY clone per trial, same gRPC load-client binary.
+One attempt per operation, two-second deadline; server/client GOMAXPROCS=2 each.
+Paired variants alternate order across repetitions. Raw start times and order are retained.
+Schema SHA256: 8b291a51417d36ed470b9557857da1e0b1c4e2888b241c85b4aac57d5d9822bd
+Seed manifest SHA256: dc150b1b8d30c2c95b6ff7e2fa20a6c770f69ec8534b99b24e6f2ab64622610f
+Server binary SHA256: {"baseline": "7a845192ac62bb00ebe5bc38fb053b855bbe6e369dc76aec0dfc9e824ea2da9e", "tuple": "a2bf969600749ca7f4a00183386801837958beff54a08b34e73ff3cbedcf56fe"}
+
+MEDIAN LATENCIES (medians of independent per-run nearest-rank percentiles; never pooled)
+Workload       C   Before p95   After p95   Before p99   After p99    Before RPS    After RPS
+owner-deep     1        1.923       0.418        2.179       0.624         560.4       3096.3
+owner-deep    16       76.821      12.723      119.122      19.346         590.7       3541.8
+owner-deep    64      302.603      54.698      479.905      83.847         613.3       3470.8
+get           16       11.548      11.706       17.570      17.877        3904.4       3839.6
+
+PAIRED EFFECTS (median of each matched pair's ratio; not the ratio of the medians)
+Positive latency reduction means lower latency; negative means a regression.
+Workload       C   p95 reduction %   p99 reduction %   RPS ratio   Role
+owner-deep     1             78.28             73.64       5.526   cursor-query
+owner-deep    16             83.39             83.24       5.996   cursor-query
+owner-deep    64             82.37             82.87       5.754   cursor-query
+get           16             -1.18             -3.11       0.988   environment-control
+
+EVERY PAIRED REPETITION (variation remains visible)
+Workload       C Rep Order            Before p99 After p99 p99 reduction % RPS ratio
+owner-deep     1   1 baseline,tuple        3.498     0.922           73.64     4.903
+owner-deep     1   2 tuple,baseline        2.179     0.624           71.38     5.526
+owner-deep     1   3 baseline,tuple        2.116     0.542           74.39     5.605
+owner-deep    16   1 baseline,tuple      163.599    27.983           82.90     6.023
+owner-deep    16   2 tuple,baseline      115.243    19.317           83.24     5.996
+owner-deep    16   3 baseline,tuple      119.122    19.346           83.76     5.980
+owner-deep    64   1 baseline,tuple      619.035    83.847           86.46     7.227
+owner-deep    64   2 tuple,baseline      466.955    84.449           81.91     5.628
+owner-deep    64   3 baseline,tuple      479.905    82.195           82.87     5.754
+get           16   1 baseline,tuple       18.323    17.877            2.44     1.020
+get           16   2 tuple,baseline       17.570    18.295           -4.12     0.967
+get           16   3 baseline,tuple       17.083    17.614           -3.11     0.988
+
+MECHANISM FROM REPRESENTATIVE EXPLAIN ANALYZE (PostgreSQL execution, not gRPC latency)
+baseline: execution=2.373 ms; rows returned=21.0; approximate rows filtered=11111
+  shared buffers hit/read=11326/0; indexes=images_by_owner
+  nodes: Limit -> Index Scan
+  Index Cond: (owner_id = 'usr-cc1363c4271113ee30981c14bc65ce1a'::text)
+tuple: execution=0.059 ms; rows returned=21.0; approximate rows filtered=3
+  shared buffers hit/read=27/1; indexes=images_by_owner
+  nodes: Limit -> Index Scan
+  Index Cond: ((owner_id = 'usr-cc1363c4271113ee30981c14bc65ce1a'::text) AND (ROW(created_at, image_id) < ROW('2026-09-10 14:21:06.524119+00'::timestamp with time zone, 'img-a272d03d940d62088de126772a4d78f7'::text)))
+The tuple plan includes the cursor timestamp and ID in Index Cond.
+The existing owner/time/ID B-tree can seek to the cursor boundary, avoiding earlier rows.
+Any remaining status filter still checks READY rows; this experiment adds no partial index.
+
+Measured calls across both variants: 1,684,794
+Errors: 0; retries: 0; pool sampling failures: 0; unexpected table growth: 0.
+
+INTERPRETATION AND LIMITS
+GET C16 is unchanged and is an environmental control. Its difference is not a cursor optimization gain.
+Scope is deep pagination; pool, index, partition and replica experiments remain separate stages.
+Use this newly paired comparison for attribution; historical baseline timings remain preserved separately.
+Three repetitions expose variation and do not establish statistical significance or production capacity.
+Closed-loop workers wait for replies; stalls can be hidden by coordinated omission. Offered RPS is not fixed.
+Warmup does not prove the whole dataset is cached. OS/PG caches are not flushed between clones.
+Plan buffer hits count accesses, not distinct pages; parallel row-removal counts are rounded per-loop averages.
+EXPLAIN plans are representative invocations. Cached generic application plans may differ.
+REPORT.txt is readable evidence; raw.csv preserves each full result as JSON alongside convenient columns.
+comparison.csv contains per-variant medians and median paired effects; paired.csv retains every pair.
+plans/<variant>/ contains exact SQL, parameters, plans, targets, and schema/index inspection.

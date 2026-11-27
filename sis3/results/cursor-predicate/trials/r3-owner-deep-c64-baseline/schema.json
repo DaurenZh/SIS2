@@ -1,0 +1,657 @@
+{
+  "migrations": [
+    [
+      "001_baseline.sql",
+      "4f983d4f5502a40f56230c54d848938d7f36c8724dc7862924a5cb8e53ddbbb1"
+    ]
+  ],
+  "columns": [
+    [
+      "comments",
+      "comment_id",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "comments",
+      "image_id",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "comments",
+      "user_id",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "comments",
+      "text",
+      "character varying",
+      "NO",
+      1000,
+      null
+    ],
+    [
+      "comments",
+      "created_at",
+      "timestamp with time zone",
+      "NO",
+      null,
+      "now()"
+    ],
+    [
+      "idempotency",
+      "key",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "idempotency",
+      "fingerprint",
+      "bytea",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "idempotency",
+      "response",
+      "bytea",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "idempotency",
+      "expires_at",
+      "timestamp with time zone",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "images",
+      "image_id",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "images",
+      "owner_id",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "images",
+      "caption",
+      "character varying",
+      "NO",
+      1000,
+      "''::character varying"
+    ],
+    [
+      "images",
+      "status",
+      "text",
+      "NO",
+      null,
+      "'PENDING'::text"
+    ],
+    [
+      "images",
+      "object_key",
+      "text",
+      "NO",
+      null,
+      "''::text"
+    ],
+    [
+      "images",
+      "likes_count",
+      "bigint",
+      "NO",
+      null,
+      "0"
+    ],
+    [
+      "images",
+      "comments_count",
+      "bigint",
+      "NO",
+      null,
+      "0"
+    ],
+    [
+      "images",
+      "shares_count",
+      "bigint",
+      "NO",
+      null,
+      "0"
+    ],
+    [
+      "images",
+      "created_at",
+      "timestamp with time zone",
+      "NO",
+      null,
+      "now()"
+    ],
+    [
+      "images",
+      "updated_at",
+      "timestamp with time zone",
+      "NO",
+      null,
+      "now()"
+    ],
+    [
+      "images",
+      "deleted_at",
+      "timestamp with time zone",
+      "YES",
+      null,
+      null
+    ],
+    [
+      "lab_dataset",
+      "singleton",
+      "boolean",
+      "NO",
+      null,
+      "true"
+    ],
+    [
+      "lab_dataset",
+      "manifest",
+      "jsonb",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "likes",
+      "image_id",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "likes",
+      "user_id",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "likes",
+      "created_at",
+      "timestamp with time zone",
+      "NO",
+      null,
+      "now()"
+    ],
+    [
+      "schema_migrations",
+      "version",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "schema_migrations",
+      "checksum",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "schema_migrations",
+      "applied_at",
+      "timestamp with time zone",
+      "NO",
+      null,
+      "now()"
+    ],
+    [
+      "share_links",
+      "token",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "share_links",
+      "image_id",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "share_links",
+      "user_id",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "share_links",
+      "created_at",
+      "timestamp with time zone",
+      "NO",
+      null,
+      "now()"
+    ],
+    [
+      "share_links",
+      "expires_at",
+      "timestamp with time zone",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "users",
+      "user_id",
+      "text",
+      "NO",
+      null,
+      null
+    ],
+    [
+      "users",
+      "username",
+      "character varying",
+      "NO",
+      32,
+      null
+    ],
+    [
+      "users",
+      "created_at",
+      "timestamp with time zone",
+      "NO",
+      null,
+      "now()"
+    ]
+  ],
+  "constraints": [
+    [
+      "comments",
+      "comments_comment_id_not_null",
+      "NOT NULL comment_id"
+    ],
+    [
+      "comments",
+      "comments_created_at_not_null",
+      "NOT NULL created_at"
+    ],
+    [
+      "comments",
+      "comments_image_id_fkey",
+      "FOREIGN KEY (image_id) REFERENCES images(image_id)"
+    ],
+    [
+      "comments",
+      "comments_image_id_not_null",
+      "NOT NULL image_id"
+    ],
+    [
+      "comments",
+      "comments_pkey",
+      "PRIMARY KEY (comment_id)"
+    ],
+    [
+      "comments",
+      "comments_text_check",
+      "CHECK ((char_length(btrim((text)::text)) > 0))"
+    ],
+    [
+      "comments",
+      "comments_text_not_null",
+      "NOT NULL text"
+    ],
+    [
+      "comments",
+      "comments_user_id_fkey",
+      "FOREIGN KEY (user_id) REFERENCES users(user_id)"
+    ],
+    [
+      "comments",
+      "comments_user_id_not_null",
+      "NOT NULL user_id"
+    ],
+    [
+      "idempotency",
+      "idempotency_expires_at_not_null",
+      "NOT NULL expires_at"
+    ],
+    [
+      "idempotency",
+      "idempotency_fingerprint_check",
+      "CHECK ((octet_length(fingerprint) = 32))"
+    ],
+    [
+      "idempotency",
+      "idempotency_fingerprint_not_null",
+      "NOT NULL fingerprint"
+    ],
+    [
+      "idempotency",
+      "idempotency_key_check",
+      "CHECK (((octet_length(key) >= 1) AND (octet_length(key) <= 200)))"
+    ],
+    [
+      "idempotency",
+      "idempotency_key_not_null",
+      "NOT NULL key"
+    ],
+    [
+      "idempotency",
+      "idempotency_pkey",
+      "PRIMARY KEY (key)"
+    ],
+    [
+      "idempotency",
+      "idempotency_response_not_null",
+      "NOT NULL response"
+    ],
+    [
+      "images",
+      "images_caption_not_null",
+      "NOT NULL caption"
+    ],
+    [
+      "images",
+      "images_check",
+      "CHECK (((status = 'DELETED'::text) = (deleted_at IS NOT NULL)))"
+    ],
+    [
+      "images",
+      "images_check1",
+      "CHECK (((status <> 'READY'::text) OR (object_key <> ''::text)))"
+    ],
+    [
+      "images",
+      "images_comments_count_check",
+      "CHECK ((comments_count >= 0))"
+    ],
+    [
+      "images",
+      "images_comments_count_not_null",
+      "NOT NULL comments_count"
+    ],
+    [
+      "images",
+      "images_created_at_not_null",
+      "NOT NULL created_at"
+    ],
+    [
+      "images",
+      "images_image_id_not_null",
+      "NOT NULL image_id"
+    ],
+    [
+      "images",
+      "images_likes_count_check",
+      "CHECK ((likes_count >= 0))"
+    ],
+    [
+      "images",
+      "images_likes_count_not_null",
+      "NOT NULL likes_count"
+    ],
+    [
+      "images",
+      "images_object_key_not_null",
+      "NOT NULL object_key"
+    ],
+    [
+      "images",
+      "images_owner_id_fkey",
+      "FOREIGN KEY (owner_id) REFERENCES users(user_id)"
+    ],
+    [
+      "images",
+      "images_owner_id_not_null",
+      "NOT NULL owner_id"
+    ],
+    [
+      "images",
+      "images_pkey",
+      "PRIMARY KEY (image_id)"
+    ],
+    [
+      "images",
+      "images_shares_count_check",
+      "CHECK ((shares_count >= 0))"
+    ],
+    [
+      "images",
+      "images_shares_count_not_null",
+      "NOT NULL shares_count"
+    ],
+    [
+      "images",
+      "images_status_check",
+      "CHECK ((status = ANY (ARRAY['PENDING'::text, 'READY'::text, 'DELETED'::text])))"
+    ],
+    [
+      "images",
+      "images_status_not_null",
+      "NOT NULL status"
+    ],
+    [
+      "images",
+      "images_updated_at_not_null",
+      "NOT NULL updated_at"
+    ],
+    [
+      "lab_dataset",
+      "lab_dataset_manifest_not_null",
+      "NOT NULL manifest"
+    ],
+    [
+      "lab_dataset",
+      "lab_dataset_pkey",
+      "PRIMARY KEY (singleton)"
+    ],
+    [
+      "lab_dataset",
+      "lab_dataset_singleton_check",
+      "CHECK (singleton)"
+    ],
+    [
+      "lab_dataset",
+      "lab_dataset_singleton_not_null",
+      "NOT NULL singleton"
+    ],
+    [
+      "likes",
+      "likes_created_at_not_null",
+      "NOT NULL created_at"
+    ],
+    [
+      "likes",
+      "likes_image_id_fkey",
+      "FOREIGN KEY (image_id) REFERENCES images(image_id)"
+    ],
+    [
+      "likes",
+      "likes_image_id_not_null",
+      "NOT NULL image_id"
+    ],
+    [
+      "likes",
+      "likes_pkey",
+      "PRIMARY KEY (image_id, user_id)"
+    ],
+    [
+      "likes",
+      "likes_user_id_fkey",
+      "FOREIGN KEY (user_id) REFERENCES users(user_id)"
+    ],
+    [
+      "likes",
+      "likes_user_id_not_null",
+      "NOT NULL user_id"
+    ],
+    [
+      "schema_migrations",
+      "schema_migrations_applied_at_not_null",
+      "NOT NULL applied_at"
+    ],
+    [
+      "schema_migrations",
+      "schema_migrations_checksum_not_null",
+      "NOT NULL checksum"
+    ],
+    [
+      "schema_migrations",
+      "schema_migrations_pkey",
+      "PRIMARY KEY (version)"
+    ],
+    [
+      "schema_migrations",
+      "schema_migrations_version_not_null",
+      "NOT NULL version"
+    ],
+    [
+      "share_links",
+      "share_links_check",
+      "CHECK ((expires_at > created_at))"
+    ],
+    [
+      "share_links",
+      "share_links_created_at_not_null",
+      "NOT NULL created_at"
+    ],
+    [
+      "share_links",
+      "share_links_expires_at_not_null",
+      "NOT NULL expires_at"
+    ],
+    [
+      "share_links",
+      "share_links_image_id_fkey",
+      "FOREIGN KEY (image_id) REFERENCES images(image_id)"
+    ],
+    [
+      "share_links",
+      "share_links_image_id_not_null",
+      "NOT NULL image_id"
+    ],
+    [
+      "share_links",
+      "share_links_pkey",
+      "PRIMARY KEY (token)"
+    ],
+    [
+      "share_links",
+      "share_links_token_not_null",
+      "NOT NULL token"
+    ],
+    [
+      "share_links",
+      "share_links_user_id_fkey",
+      "FOREIGN KEY (user_id) REFERENCES users(user_id)"
+    ],
+    [
+      "share_links",
+      "share_links_user_id_not_null",
+      "NOT NULL user_id"
+    ],
+    [
+      "users",
+      "users_created_at_not_null",
+      "NOT NULL created_at"
+    ],
+    [
+      "users",
+      "users_pkey",
+      "PRIMARY KEY (user_id)"
+    ],
+    [
+      "users",
+      "users_user_id_not_null",
+      "NOT NULL user_id"
+    ],
+    [
+      "users",
+      "users_username_check",
+      "CHECK ((char_length(btrim((username)::text)) > 0))"
+    ],
+    [
+      "users",
+      "users_username_key",
+      "UNIQUE (username)"
+    ],
+    [
+      "users",
+      "users_username_not_null",
+      "NOT NULL username"
+    ]
+  ],
+  "indexes": [
+    [
+      "comments_pkey",
+      "CREATE UNIQUE INDEX comments_pkey ON public.comments USING btree (comment_id)"
+    ],
+    [
+      "idempotency_pkey",
+      "CREATE UNIQUE INDEX idempotency_pkey ON public.idempotency USING btree (key)"
+    ],
+    [
+      "images_by_owner",
+      "CREATE INDEX images_by_owner ON public.images USING btree (owner_id, created_at DESC, image_id DESC)"
+    ],
+    [
+      "images_pkey",
+      "CREATE UNIQUE INDEX images_pkey ON public.images USING btree (image_id)"
+    ],
+    [
+      "lab_dataset_pkey",
+      "CREATE UNIQUE INDEX lab_dataset_pkey ON public.lab_dataset USING btree (singleton)"
+    ],
+    [
+      "likes_pkey",
+      "CREATE UNIQUE INDEX likes_pkey ON public.likes USING btree (image_id, user_id)"
+    ],
+    [
+      "schema_migrations_pkey",
+      "CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)"
+    ],
+    [
+      "share_links_pkey",
+      "CREATE UNIQUE INDEX share_links_pkey ON public.share_links USING btree (token)"
+    ],
+    [
+      "users_pkey",
+      "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (user_id)"
+    ],
+    [
+      "users_username_key",
+      "CREATE UNIQUE INDEX users_username_key ON public.users USING btree (username)"
+    ]
+  ]
+}

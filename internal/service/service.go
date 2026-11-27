@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -15,12 +16,14 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/DaurenZh/SIS2/internal/database"
 	pb "github.com/DaurenZh/SIS2/internal/imagev1"
+	"github.com/DaurenZh/SIS2/internal/query"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
-	_ "modernc.org/sqlite"
 )
 
 type Server struct {
@@ -28,86 +31,35 @@ type Server struct {
 	db *sql.DB
 }
 
-func NewServer() *Server {
-	s, err := NewPersistentServer(":memory:")
-	if err != nil {
-		panic(err)
-	}
-	return s
-}
-
-func NewPersistentServer(path string) (*Server, error) {
-	db, err := sql.Open("sqlite", path)
+// NewPostgresServer opens a bounded pool and applies pending migrations before
+// accepting requests. The baseline uses one connection; tests use several to
+// verify correctness without relying on serialized access.
+func NewPostgresServer(ctx context.Context, cfg database.Config) (*Server, error) {
+	db, err := database.Open(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
-	// SQLite has a single writer. One connection also keeps :memory: one database;
-	// concurrent requests wait here with their contexts instead of racing SELECT/INSERT.
-	db.SetMaxOpenConns(1)
-	_, err = db.Exec(`
- PRAGMA foreign_keys = ON;
- PRAGMA busy_timeout = 5000;
- PRAGMA journal_mode = WAL;
- CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS images (
- image_id TEXT PRIMARY KEY, idempotency_key TEXT NOT NULL UNIQUE,
- owner_id TEXT NOT NULL, caption TEXT NOT NULL, status TEXT NOT NULL,
- object_key TEXT NOT NULL DEFAULT '', likes_count INTEGER NOT NULL DEFAULT 0,
- comments_count INTEGER NOT NULL DEFAULT 0, shares_count INTEGER NOT NULL DEFAULT 0,
- created_at TEXT NOT NULL DEFAULT '');
- CREATE TABLE IF NOT EXISTS comments (
- comment_id TEXT PRIMARY KEY, image_id TEXT NOT NULL REFERENCES images(image_id),
- user_id TEXT NOT NULL REFERENCES users(user_id), text TEXT NOT NULL, created_at TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS likes (
- image_id TEXT NOT NULL REFERENCES images(image_id), user_id TEXT NOT NULL REFERENCES users(user_id),
- created_at TEXT NOT NULL, PRIMARY KEY (image_id, user_id));
- CREATE TABLE IF NOT EXISTS share_links (
- token TEXT PRIMARY KEY, image_id TEXT NOT NULL REFERENCES images(image_id),
- user_id TEXT NOT NULL REFERENCES users(user_id), expires_at TEXT NOT NULL, created_at TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS idempotency (
- key TEXT PRIMARY KEY, fingerprint BLOB NOT NULL, response BLOB NOT NULL, expires_at INTEGER NOT NULL);
- `)
-	if err != nil {
+	if err := database.Migrate(ctx, db); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("create schema: %w", err)
-	}
-	// Additive migration preserves databases created by the earlier prototype.
-	for _, col := range []struct{ name, ddl string }{
-		{"object_key", "object_key TEXT NOT NULL DEFAULT ''"},
-		{"likes_count", "likes_count INTEGER NOT NULL DEFAULT 0"},
-		{"comments_count", "comments_count INTEGER NOT NULL DEFAULT 0"},
-		{"shares_count", "shares_count INTEGER NOT NULL DEFAULT 0"},
-		{"created_at", "created_at TEXT NOT NULL DEFAULT ''"},
-	} {
-		var name string
-		err = db.QueryRow(`SELECT name FROM pragma_table_info('images') WHERE name = ?`, col.name).Scan(&name)
-		if errors.Is(err, sql.ErrNoRows) {
-			_, err = db.Exec(`ALTER TABLE images ADD COLUMN ` + col.ddl)
-		}
-		if err != nil {
-			db.Close()
-			return nil, fmt.Errorf("migrate schema: %w", err)
-		}
-	}
-	_, err = db.Exec(`CREATE INDEX IF NOT EXISTS images_by_owner ON images(owner_id, created_at DESC, image_id DESC)`)
-	if err != nil {
-		db.Close()
-		return nil, err
+		return nil, fmt.Errorf("migrate PostgreSQL: %w", err)
 	}
 	return &Server{db: db}, nil
 }
+
+func (s *Server) PoolStats() sql.DBStats { return s.db.Stats() }
+
 func (s *Server) Close() error { return s.db.Close() }
 
 // PruneIdempotency bounds storage. TTL is the replay guarantee, not a promise of
 // forever deduplication: after 24 hours callers must reconcile before retrying.
 func (s *Server) PruneIdempotency(ctx context.Context) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM idempotency WHERE expires_at <= ?`, time.Now().UnixMilli())
+	_, err := s.db.ExecContext(ctx, query.PruneIdempotency, time.Now())
 	return err
 }
 
 // write commits BOTH the business change and its replay response atomically.
 // A crash cannot leave a committed image without its idempotency result. There
-// is no IN_PROGRESS lease to recover: SQLite rolls back uncommitted transactions.
+// is no IN_PROGRESS lease to recover: PostgreSQL rolls back uncommitted transactions.
 // Requests with no key execute once per call; clients must not blindly retry them.
 func write[T proto.Message](ctx context.Context, s *Server, method, key string, req proto.Message, out T, fn func(*sql.Tx) error) (T, error) {
 	var zero T
@@ -115,7 +67,7 @@ func write[T proto.Message](ctx context.Context, s *Server, method, key string, 
 	if err != nil {
 		return zero, err
 	}
-	tx, err := s.db.BeginTx(ctx, nil)
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		return zero, dbError(ctx, err)
 	}
@@ -124,6 +76,14 @@ func write[T proto.Message](ctx context.Context, s *Server, method, key string, 
 		if len(key) > 200 {
 			return zero, status.Error(codes.InvalidArgument, "idempotency key exceeds 200 bytes")
 		}
+		// SELECT cannot lock an absent replay row. Serialize this key first;
+		// other keys can proceed on other connections. The lock is released
+		// automatically at transaction end, including cancellation or a crash.
+		lockHash := sha256.Sum256([]byte(key))
+		lockID := int64(binary.BigEndian.Uint64(lockHash[:8]))
+		if _, err = tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, lockID); err != nil {
+			return zero, dbError(ctx, err)
+		}
 		replayed, err := readReplay(ctx, tx, key, fingerprint, out)
 		if err != nil {
 			return zero, err
@@ -131,7 +91,7 @@ func write[T proto.Message](ctx context.Context, s *Server, method, key string, 
 		if replayed {
 			return out, nil
 		}
-		if _, err = tx.ExecContext(ctx, `DELETE FROM idempotency WHERE key=?`, key); err != nil {
+		if _, err = tx.ExecContext(ctx, `DELETE FROM idempotency WHERE key=$1`, key); err != nil {
 			return zero, dbError(ctx, err)
 		}
 	}
@@ -143,7 +103,7 @@ func write[T proto.Message](ctx context.Context, s *Server, method, key string, 
 		if err != nil {
 			return zero, status.Error(codes.Internal, "encode saved response")
 		}
-		if _, err = tx.ExecContext(ctx, `INSERT INTO idempotency VALUES (?, ?, ?, ?)`, key, fingerprint[:], response, time.Now().Add(24*time.Hour).UnixMilli()); err != nil {
+		if _, err = tx.ExecContext(ctx, `INSERT INTO idempotency(key,fingerprint,response,expires_at) VALUES ($1, $2, $3, $4)`, key, fingerprint[:], response, time.Now().Add(24*time.Hour)); err != nil {
 			return zero, dbError(ctx, err)
 		}
 	}
@@ -183,15 +143,15 @@ type replayReader interface {
 
 func readReplay(ctx context.Context, db replayReader, key string, fingerprint [32]byte, out proto.Message) (bool, error) {
 	var storedHash, response []byte
-	var expiry int64
-	err := db.QueryRowContext(ctx, `SELECT fingerprint, response, expires_at FROM idempotency WHERE key=?`, key).Scan(&storedHash, &response, &expiry)
+	var expiry time.Time
+	err := db.QueryRowContext(ctx, `SELECT fingerprint, response, expires_at FROM idempotency WHERE key=$1`, key).Scan(&storedHash, &response, &expiry)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
 		return false, dbError(ctx, err)
 	}
-	if expiry <= time.Now().UnixMilli() {
+	if !expiry.After(time.Now()) {
 		return false, nil
 	}
 	if string(storedHash) != string(fingerprint[:]) {
@@ -213,6 +173,20 @@ func dbError(ctx context.Context, err error) error {
 	if errors.Is(err, sql.ErrNoRows) {
 		return status.Error(codes.NotFound, "record not found")
 	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		switch pgErr.Code {
+		case "23505":
+			return status.Error(codes.AlreadyExists, "record already exists")
+		case "23503":
+			return status.Error(codes.FailedPrecondition, "referenced record does not exist")
+		case "23514", "22001", "22P02":
+			return status.Error(codes.InvalidArgument, "invalid metadata value")
+		case "40001", "40P01", "55P03":
+			// The shared client can retry the whole RPC when it is safe.
+			return status.Error(codes.Aborted, "transaction must be retried")
+		}
+	}
 	// Do not expose SQL or database contents in API errors.
 	return status.Error(codes.Internal, "metadata database operation failed")
 }
@@ -223,20 +197,24 @@ func id(prefix string) string {
 	}
 	return prefix + hex.EncodeToString(b[:])
 }
-func now() string                { return time.Now().UTC().Format("2006-01-02T15:04:05.000000000Z") }
-func captionValid(c string) bool { return utf8.ValidString(c) && utf8.RuneCountInString(c) <= 1000 }
+func timestamp(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000000000Z") }
+func captionValid(c string) bool   { return utf8.ValidString(c) && utf8.RuneCountInString(c) <= 1000 }
 
-const imageColumns = `image_id, owner_id, caption, status, likes_count, comments_count, shares_count, object_key, created_at`
+const imageColumns = query.ImageColumns
 
 type scanner interface{ Scan(...any) error }
 
 func scanImage(row scanner) (*pb.Image, error) {
 	i := &pb.Image{}
-	err := row.Scan(&i.ImageId, &i.OwnerId, &i.Caption, &i.Status, &i.LikesCount, &i.CommentsCount, &i.SharesCount, &i.ObjectKey, &i.CreatedAt)
+	var created time.Time
+	err := row.Scan(&i.ImageId, &i.OwnerId, &i.Caption, &i.Status, &i.LikesCount, &i.CommentsCount, &i.SharesCount, &i.ObjectKey, &created)
+	i.CreatedAt = timestamp(created)
 	return i, err
 }
 func readImage(ctx context.Context, tx *sql.Tx, imageID string) (*pb.Image, error) {
-	return scanImage(tx.QueryRowContext(ctx, `SELECT `+imageColumns+` FROM images WHERE image_id=?`, imageID))
+	// Every caller changes this image. Lock before checking its state so a
+	// concurrent completion cannot resurrect a deleted image.
+	return scanImage(tx.QueryRowContext(ctx, `SELECT `+imageColumns+` FROM images WHERE image_id=$1 FOR UPDATE`, imageID))
 }
 func activeImage(ctx context.Context, tx *sql.Tx, imageID string) (*pb.Image, error) {
 	i, err := readImage(ctx, tx, imageID)
@@ -256,10 +234,11 @@ func (s *Server) CreateImage(ctx context.Context, r *pb.CreateImageRequest) (*pb
 	created := false
 	out := &pb.CreateImageResponse{}
 	response, err := write(ctx, s, "CreateImage", r.IdempotencyKey, r, out, func(tx *sql.Tx) error {
-		i := &pb.Image{ImageId: id("img-"), OwnerId: r.OwnerId, Caption: r.Caption, ObjectKey: r.ObjectKey, Status: "PENDING", CreatedAt: now()}
-		// Keep the legacy NOT NULL column populated without making the key permanent:
-		// the dedicated idempotency table now owns the 24-hour replay lifetime.
-		_, err := tx.ExecContext(ctx, `INSERT INTO images(image_id,idempotency_key,owner_id,caption,status,object_key,created_at) VALUES(?,?,?,?,?,?,?)`, i.ImageId, i.ImageId, i.OwnerId, i.Caption, i.Status, i.ObjectKey, i.CreatedAt)
+		if err := userExists(ctx, tx, r.OwnerId); err != nil {
+			return err
+		}
+		i, err := scanImage(tx.QueryRowContext(ctx, `INSERT INTO images(image_id,owner_id,caption,object_key)
+            VALUES($1,$2,$3,$4) RETURNING `+imageColumns, id("img-"), r.OwnerId, r.Caption, r.ObjectKey))
 		out.Image = i
 		created = true
 		return err
@@ -277,7 +256,7 @@ func (s *Server) CreateImage(ctx context.Context, r *pb.CreateImageRequest) (*pb
 	return response, err
 }
 func (s *Server) GetImage(ctx context.Context, r *pb.GetImageRequest) (*pb.GetImageResponse, error) {
-	i, err := scanImage(s.db.QueryRowContext(ctx, `SELECT `+imageColumns+` FROM images WHERE image_id=? AND status!='DELETED'`, r.ImageId))
+	i, err := scanImage(s.db.QueryRowContext(ctx, query.GetImage, r.ImageId))
 	if err != nil {
 		return nil, dbError(ctx, err)
 	}
@@ -296,7 +275,7 @@ func (s *Server) CompleteUpload(ctx context.Context, r *pb.CompleteUploadRequest
 			if i.ObjectKey == "" {
 				return status.Error(codes.FailedPrecondition, "upload an object before completion")
 			}
-			if _, err = tx.ExecContext(ctx, `UPDATE images SET status='READY' WHERE image_id=?`, r.ImageId); err != nil {
+			if _, err = tx.ExecContext(ctx, `UPDATE images SET status='READY',updated_at=clock_timestamp() WHERE image_id=$1`, r.ImageId); err != nil {
 				return err
 			}
 			i.Status = "READY"
@@ -315,7 +294,7 @@ func (s *Server) UpdateImage(ctx context.Context, r *pb.UpdateImageRequest) (*pb
 		if err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, `UPDATE images SET caption=? WHERE image_id=?`, r.Caption, r.ImageId); err != nil {
+		if _, err = tx.ExecContext(ctx, `UPDATE images SET caption=$1,updated_at=clock_timestamp() WHERE image_id=$2`, r.Caption, r.ImageId); err != nil {
 			return err
 		}
 		i.Caption = r.Caption
@@ -330,7 +309,7 @@ func (s *Server) DeleteImage(ctx context.Context, r *pb.DeleteImageRequest) (*pb
 		if err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, `UPDATE images SET status='DELETED' WHERE image_id=?`, r.ImageId); err != nil {
+		if _, err = tx.ExecContext(ctx, `UPDATE images SET status='DELETED',deleted_at=COALESCE(deleted_at,clock_timestamp()),updated_at=clock_timestamp() WHERE image_id=$1 AND status<>'DELETED'`, r.ImageId); err != nil {
 			return err
 		}
 		i.Status = "DELETED"
@@ -354,20 +333,22 @@ func (s *Server) ListUserImages(ctx context.Context, r *pb.ListUserImagesRequest
 	if r.OwnerId == "" || limit < 1 || limit > 100 {
 		return nil, status.Error(codes.InvalidArgument, "owner and limit 1..100 required")
 	}
-	query := `SELECT ` + imageColumns + ` FROM images WHERE owner_id=? AND status='READY'`
-	args := []any{r.OwnerId}
+	statement := query.ListOwnerImages
+	args := []any{r.OwnerId, limit + 1}
 	if r.Cursor != "" {
 		var c cursor
 		b, err := base64.RawURLEncoding.DecodeString(r.Cursor)
 		if err != nil || json.Unmarshal(b, &c) != nil || c.ID == "" {
 			return nil, status.Error(codes.InvalidArgument, "invalid cursor")
 		}
-		query += ` AND (created_at < ? OR (created_at = ? AND image_id < ?))`
-		args = append(args, c.CreatedAt, c.CreatedAt, c.ID)
+		createdAt, err := time.Parse(time.RFC3339Nano, c.CreatedAt)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, "invalid cursor timestamp")
+		}
+		statement = query.ListOwnerImagesCursor
+		args = []any{r.OwnerId, createdAt, c.ID, limit + 1}
 	}
-	query += ` ORDER BY created_at DESC, image_id DESC LIMIT ?`
-	args = append(args, limit+1)
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	rows, err := s.db.QueryContext(ctx, statement, args...)
 	if err != nil {
 		return nil, dbError(ctx, err)
 	}
@@ -397,22 +378,16 @@ func (s *Server) CreateUser(ctx context.Context, r *pb.CreateUserRequest) (*pb.C
 	}
 	out := &pb.CreateUserResponse{}
 	return write(ctx, s, "CreateUser", r.IdempotencyKey, r, out, func(tx *sql.Tx) error {
-		var exists int
-		err := tx.QueryRowContext(ctx, `SELECT 1 FROM users WHERE username=?`, r.Username).Scan(&exists)
-		if err == nil {
-			return status.Error(codes.AlreadyExists, "username already exists")
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
-		out.User = &pb.User{UserId: id("usr-"), Username: r.Username, CreatedAt: now()}
-		_, err = tx.ExecContext(ctx, `INSERT INTO users VALUES(?,?,?)`, out.User.UserId, out.User.Username, out.User.CreatedAt)
+		out.User = &pb.User{UserId: id("usr-"), Username: r.Username}
+		var created time.Time
+		err := tx.QueryRowContext(ctx, `INSERT INTO users(user_id,username) VALUES($1,$2) RETURNING created_at`, out.User.UserId, out.User.Username).Scan(&created)
+		out.User.CreatedAt = timestamp(created)
 		return err
 	})
 }
 func userExists(ctx context.Context, tx *sql.Tx, userID string) error {
 	var exists int
-	return tx.QueryRowContext(ctx, `SELECT 1 FROM users WHERE user_id=?`, userID).Scan(&exists)
+	return tx.QueryRowContext(ctx, `SELECT 1 FROM users WHERE user_id=$1`, userID).Scan(&exists)
 }
 func (s *Server) CreateComment(ctx context.Context, r *pb.CreateCommentRequest) (*pb.CreateCommentResponse, error) {
 	if strings.TrimSpace(r.Text) == "" || utf8.RuneCountInString(r.Text) > 1000 {
@@ -426,11 +401,13 @@ func (s *Server) CreateComment(ctx context.Context, r *pb.CreateCommentRequest) 
 		if err := userExists(ctx, tx, r.UserId); err != nil {
 			return err
 		}
-		out.Comment = &pb.Comment{CommentId: id("cmt-"), ImageId: r.ImageId, UserId: r.UserId, Text: r.Text, CreatedAt: now()}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO comments VALUES(?,?,?,?,?)`, out.Comment.CommentId, r.ImageId, r.UserId, r.Text, out.Comment.CreatedAt); err != nil {
+		out.Comment = &pb.Comment{CommentId: id("cmt-"), ImageId: r.ImageId, UserId: r.UserId, Text: r.Text}
+		var created time.Time
+		if err := tx.QueryRowContext(ctx, `INSERT INTO comments(comment_id,image_id,user_id,text) VALUES($1,$2,$3,$4) RETURNING created_at`, out.Comment.CommentId, r.ImageId, r.UserId, r.Text).Scan(&created); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, `UPDATE images SET comments_count=comments_count+1 WHERE image_id=?`, r.ImageId)
+		out.Comment.CreatedAt = timestamp(created)
+		_, err := tx.ExecContext(ctx, `UPDATE images SET comments_count=comments_count+1,updated_at=clock_timestamp() WHERE image_id=$1`, r.ImageId)
 		return err
 	})
 }
@@ -444,7 +421,7 @@ func (s *Server) LikeImage(ctx context.Context, r *pb.LikeImageRequest) (*pb.Lik
 		if err := userExists(ctx, tx, r.UserId); err != nil {
 			return err
 		}
-		result, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO likes VALUES(?,?,?)`, r.ImageId, r.UserId, now())
+		result, err := tx.ExecContext(ctx, `INSERT INTO likes(image_id,user_id) VALUES($1,$2) ON CONFLICT (image_id,user_id) DO NOTHING`, r.ImageId, r.UserId)
 		if err != nil {
 			return err
 		}
@@ -452,10 +429,13 @@ func (s *Server) LikeImage(ctx context.Context, r *pb.LikeImageRequest) (*pb.Lik
 		if err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, `UPDATE images SET likes_count=likes_count+? WHERE image_id=?`, n, r.ImageId); err != nil {
+		out.LikesCount = i.LikesCount
+		if n == 1 {
+			err = tx.QueryRowContext(ctx, `UPDATE images SET likes_count=likes_count+1,updated_at=clock_timestamp() WHERE image_id=$1 RETURNING likes_count`, r.ImageId).Scan(&out.LikesCount)
+		}
+		if err != nil {
 			return err
 		}
-		out.LikesCount = i.LikesCount + n
 		return nil
 	})
 }
@@ -476,11 +456,13 @@ func (s *Server) CreateShareLink(ctx context.Context, r *pb.CreateShareLinkReque
 			return err
 		}
 		out.Token = id("")
-		out.ExpiresAt = time.Now().Add(time.Duration(seconds) * time.Second).UTC().Format(time.RFC3339)
-		if _, err := tx.ExecContext(ctx, `INSERT INTO share_links VALUES(?,?,?,?,?)`, out.Token, r.ImageId, r.UserId, out.ExpiresAt, now()); err != nil {
+		created := time.Now().UTC().Truncate(time.Microsecond)
+		expires := created.Add(time.Duration(seconds) * time.Second)
+		out.ExpiresAt = timestamp(expires)
+		if _, err := tx.ExecContext(ctx, `INSERT INTO share_links(token,image_id,user_id,created_at,expires_at) VALUES($1,$2,$3,$4,$5)`, out.Token, r.ImageId, r.UserId, created, expires); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, `UPDATE images SET shares_count=shares_count+1 WHERE image_id=?`, r.ImageId)
+		_, err := tx.ExecContext(ctx, `UPDATE images SET shares_count=shares_count+1,updated_at=clock_timestamp() WHERE image_id=$1`, r.ImageId)
 		return err
 	})
 }

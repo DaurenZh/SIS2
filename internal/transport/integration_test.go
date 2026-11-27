@@ -12,6 +12,7 @@ import (
 	"github.com/DaurenZh/SIS2/internal/client"
 	pb "github.com/DaurenZh/SIS2/internal/imagev1"
 	"github.com/DaurenZh/SIS2/internal/service"
+	"github.com/DaurenZh/SIS2/internal/testdb"
 	"github.com/DaurenZh/SIS2/internal/transport"
 
 	"google.golang.org/grpc"
@@ -22,7 +23,7 @@ import (
 
 func setup(t *testing.T, protocol string, f *transport.Faults, timeout time.Duration, attempts int) (*client.Client, *service.Server) {
 	t.Helper()
-	svc := service.NewServer()
+	svc := newTestServer(t)
 	t.Cleanup(func() { svc.Close() })
 	if protocol == "rest" {
 		server := httptest.NewServer(transport.NewRESTHandler(svc, nil, f))
@@ -208,4 +209,14 @@ func TestBothProtocols(t *testing.T) {
 			})
 		})
 	}
+}
+
+func newTestServer(t *testing.T) *service.Server {
+	t.Helper()
+	s, err := service.NewPostgresServer(context.Background(), testdb.Config(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	return s
 }

@@ -15,7 +15,6 @@ import (
 	"time"
 
 	pb "github.com/DaurenZh/SIS2/internal/imagev1"
-	"github.com/DaurenZh/SIS2/internal/service"
 	"github.com/DaurenZh/SIS2/internal/storage"
 	"github.com/DaurenZh/SIS2/internal/transport"
 )
@@ -23,7 +22,7 @@ import (
 func TestMultipartUpload(t *testing.T) {
 	for _, backend := range []string{"local", "minio"} {
 		t.Run(backend, func(t *testing.T) {
-			svc := service.NewServer()
+			svc := newTestServer(t)
 			defer svc.Close()
 			var objects storage.Store
 			if backend == "local" {

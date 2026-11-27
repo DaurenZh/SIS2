@@ -1,0 +1,4 @@
+2026/11/28 03:55:32 object storage: local directory /Users/dauren/BackendHighLoaded/SIS2/sis3/results/cursor-predicate/trials/r3-owner-deep-c64-baseline/objects
+2026/11/28 03:55:32 Prometheus metrics 127.0.0.1:19095/metrics
+2026/11/28 03:55:32 gRPC 127.0.0.1:19090 (Protobuf)
+2026/11/28 03:55:32 REST 127.0.0.1:18080 (JSON)

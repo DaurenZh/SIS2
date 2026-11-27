@@ -1,0 +1,13 @@
+Cursor-predicate milestone validation
+
+go test -race -count=1 ./... with SIS3_TEST_DATABASE_URL: PASS
+go vet ./...: PASS
+Old/new cursor predicate PostgreSQL equivalence test: PASS
+All 24 paired trials: zero errors/retries/sampling failures; readonly growth verified.
+Schema/index fingerprints match after every startup.
+Only production internal/query/images.go changed against frozen source.
+Seed row counts, statuses, counters and index definitions unchanged after experiment.
+All temporary trial databases removed.
+Python report timestamp regression checks, 0..9 fractional digits: PASS
+Reporter required a Python 3.9 parsing fix after measurement; original script retained and correction recorded in experiment.json. Raw timings unchanged.
+Measured production source hashes and final source archive verified.

@@ -1,0 +1,121 @@
+SIS3 DATABASE BASELINE
+===============================================================================================
+
+These are baseline measurements. No tuning gain has been claimed or calculated.
+Each percentile below is the median of independent per-run percentiles, not a pooled percentile.
+Each run uses nearest-rank percentiles over ALL measured calls, including failures (zero expected).
+
+Stage: baseline
+Runs: 48; warmup 10s; measurement 30s
+Machine: Apple M5 Pro; macOS-26.5.1-arm64-arm-64bit
+Go: go version go1.27.1 darwin/arm64
+cleartext loopback gRPC; separate server/client processes; GOMAXPROCS=2 each
+PostgreSQL container: 2 CPUs, 2 GiB; primary only
+fresh FILE_COPY template clone per trial; clone checkpoints outside timed window
+server Prometheus enabled consistently; pool metrics sampled once per second
+Pool: max-open=max-idle=1; connection idle timeout 1 minute; lifetime 5 minutes.
+Client: one attempt, 2-second deadline. No client or internal transaction retries.
+Core gRPC profiles: 1, 16, 64 clients; targeted like profiles: 16 clients; SQL probes: 1 client.
+
+LATENCY AND THROUGHPUT
+Layer Workload                 C Runs      RPS    p50 ms    p95 ms    p99 ms Pool wait ms/call
+grpc  get                      1    3    3122.1     0.292     0.510     0.628             0.000
+grpc  get                     16    3    3681.7     3.100    12.240    18.950             4.013
+grpc  get                     64    3    3844.5    11.663    49.070    75.873            16.326
+grpc  like-hot-duplicate      16    3     800.5    14.382    56.765    85.679            18.654
+grpc  like-insert             16    3     552.6    20.516    81.395   125.835            27.040
+grpc  mix                      1    3    2474.0     0.287     1.337     2.519             0.000
+grpc  mix                     16    3    2689.2     3.942    18.277    27.104             5.517
+grpc  mix                     64    3    2738.7    16.230    69.374   106.982            22.935
+grpc  owner-deep               1    3     540.7     1.812     2.087     2.465             0.000
+grpc  owner-deep              16    3     607.8    19.187    73.599   112.624            24.560
+grpc  owner-deep              64    3     612.5    73.643   304.800   470.597           102.557
+grpc  owner-first              1    3    3209.5     0.296     0.396     0.563             0.000
+grpc  owner-first             16    3    3549.1     3.245    12.715    19.537             4.166
+grpc  owner-first             64    3    3420.1    13.040    55.378    85.348            18.353
+sql   expiry-candidates        1    3      93.4     7.759    34.956    38.020             0.000
+sql   like-probe               1    3    4962.1     0.194     0.264     0.324             0.000
+
+Measured logical calls: 3,320,952
+Errors: 0; retries: 0
+Pool sampling errors: 0
+
+WORKLOAD DEFINITIONS
+get: 80% of read targets from the first 20% of READY images; remaining 20% from the rest.
+owner-first: first page of the 50,000-image owner; API returns 20, SQL fetches 21 to detect a next page.
+owner-deep: same owner, cursor after 10,000 READY rows; same 20-item response size.
+mix: 85% GetImage, 10% ListUserImages, 3% new LikeImage, 1% CreateComment, 1% CreateImage.
+like-insert: distributed READY images and previously unused user/image pairs.
+like-hot-duplicate: repeat an existing like on one image; tests its row-lock path, not new-like throughput.
+expiry-candidates: SQL-only bounded lookup of the first 500 expired keys, returning key and expiry.
+like-probe: SQL-only lookup of a known image/user pair, used as a partitioning control later.
+SQL-only timings include the Go SQL client round trip; they are not gRPC latency.
+All trial row growth, including warmup, was checked against successful operation counts.
+
+DATASET
+Relation             Rows   Table+aux MiB Index MiB Total MiB
+users               20,000            1.82      2.50      4.32
+images           1,000,000          262.21    217.87    480.08
+likes            3,000,000          334.95    385.33    720.28
+comments         1,000,000          223.31     73.35    296.66
+share_links        100,000           15.07      7.62     22.69
+idempotency        250,000           80.71     12.88     93.59
+Image statuses: {'DELETED': 50000, 'PENDING': 50000, 'READY': 900000}
+Expired idempotency rows at frozen seed cutoff: 12,500 (5%).
+Seed timestamps cover 12 months; 99% of captions have 80 chars, 1% have 1000.
+IDs are prefixed text, not 16-byte UUID columns. Image bytes are not seeded or benchmarked.
+Counter totals and 200 individual image counters were verified against interaction rows.
+
+POSTGRESQL SETTINGS
+autovacuum=on
+effective_cache_size=4GB
+fsync=on
+full_page_writes=on
+max_connections=100
+max_parallel_workers_per_gather=2
+plan_cache_mode=auto
+random_page_cost=4
+server_version=18.7
+shared_buffers=128MB
+synchronous_commit=on
+work_mem=4MB
+
+REPRESENTATIVE EXPLAIN ANALYZE PLANS (not client latency)
+expiry_candidates: execution=14.850 ms; hit/read blocks=92/10324; rows filtered=237501; indexes=none; nodes=Limit -> Gather Merge -> Sort -> Seq Scan
+expiry_delete_all: execution=80.990 ms; hit/read blocks=23082/10043; rows filtered=237500; indexes=none; nodes=ModifyTable -> Seq Scan
+image_lookup: execution=0.278 ms; hit/read blocks=1/3; rows filtered=0; indexes=images_pkey; nodes=Index Scan
+like_pair_probe: execution=2.041 ms; hit/read blocks=0/5; rows filtered=0; indexes=likes_pkey; nodes=Index Only Scan
+owner_deep_cursor: execution=1.822 ms; hit/read blocks=11326/0; rows filtered=11111; indexes=images_by_owner; nodes=Limit -> Index Scan
+owner_large_first: execution=0.030 ms; hit/read blocks=27/0; rows filtered=2; indexes=images_by_owner; nodes=Limit -> Index Scan
+owner_normal_first: execution=3.174 ms; hit/read blocks=1/28; rows filtered=4; indexes=images_by_owner; nodes=Limit -> Index Scan
+Full JSON plans and exact SQL/parameters are in plans/.
+The expiry DELETE was really executed by EXPLAIN ANALYZE and then rolled back on a disposable clone.
+Representative EXPLAIN invocations may differ from cached generic application plans.
+
+LIMITATIONS AND INTERPRETATION
+Closed-loop workers wait for responses; no independently fixed offered RPS. Coordinated omission can hide stalls.
+Ten-second workload warmup is not proof that the entire dataset is cached. OS/PG caches are not flushed.
+The laptop is shared. Three repetitions show variation, not a production capacity guarantee or significance test.
+Pool wait time is cumulative across concurrent callers; it can exceed wall time. Divide by requests for the table above.
+Connection peaks are sampled once per second; limits and before/after counters are also retained per trial.
+Fresh clones have identical logical seed data. Warmup writes and background activity are part of each trial.
+FILE_COPY checkpoints occur before timing, but clone creation changes cache state; this procedure must remain fixed later.
+Targeted hot-duplicate and distributed-insert like workloads differ in semantics; do not attribute their difference solely to contention.
+Compare later stages within the same workload, concurrency, pool/resource limits, and measurement layer.
+No REST/gRPC ranking is tested here, and the historical SQLite protocol results are not a tuning baseline.
+
+REPRODUCTION AND EVIDENCE
+make sis3-seed       # creates/verifies the dedicated immutable lab database
+make sis3-plans      # disposable clone, EXPLAIN ANALYZE JSON
+make sis3-baseline   # 48 trials; about 32 minutes of measurement/warmup plus cloning and checks
+The runner refuses to overwrite an existing experiment. Use --out for a separate rerun directory.
+raw.csv = individual repetitions; summary.csv = medians; operations.csv = mixed-operation breakdown.
+trials/*/result.json includes errors, pool waits, warmup counts, measured counts and verified row growth.
+experiment.json records environment, timings, source hashes and the trial matrix.
+
+References:
+https://www.postgresql.org/docs/18/using-explain.html
+https://www.postgresql.org/docs/18/sql-explain.html
+https://www.postgresql.org/docs/18/sql-analyze.html
+https://www.postgresql.org/docs/18/sql-createdatabase.html
+https://pkg.go.dev/database/sql#DBStats

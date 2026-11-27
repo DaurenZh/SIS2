@@ -1,0 +1,20 @@
+{
+  "verified": true,
+  "verified_at": "2026-11-27T22:25:16.280051Z",
+  "rows": {
+    "users": 20000,
+    "images": 1000000,
+    "likes": 3000000,
+    "comments": 1000000,
+    "share_links": 100000,
+    "idempotency": 250000
+  },
+  "statuses": {
+    "DELETED": 50000,
+    "PENDING": 50000,
+    "READY": 900000
+  },
+  "expired_at_seed_cutoff": 12500,
+  "counter_mismatches": 0,
+  "indexes_unchanged": true
+}

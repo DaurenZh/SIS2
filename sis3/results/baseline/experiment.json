@@ -1,0 +1,125 @@
+{
+  "stage": "baseline",
+  "template": "sis3_seed_v1",
+  "started_utc": "2026-11-27T21:49:26.126894+00:00",
+  "warmup": "10s",
+  "duration": "30s",
+  "repetitions": 3,
+  "matrix": [
+    [
+      "get",
+      1
+    ],
+    [
+      "get",
+      16
+    ],
+    [
+      "get",
+      64
+    ],
+    [
+      "owner-first",
+      1
+    ],
+    [
+      "owner-first",
+      16
+    ],
+    [
+      "owner-first",
+      64
+    ],
+    [
+      "owner-deep",
+      1
+    ],
+    [
+      "owner-deep",
+      16
+    ],
+    [
+      "owner-deep",
+      64
+    ],
+    [
+      "mix",
+      1
+    ],
+    [
+      "mix",
+      16
+    ],
+    [
+      "mix",
+      64
+    ],
+    [
+      "like-insert",
+      16
+    ],
+    [
+      "like-hot-duplicate",
+      16
+    ],
+    [
+      "expiry-candidates",
+      1
+    ],
+    [
+      "like-probe",
+      1
+    ]
+  ],
+  "pool_max_open": 1,
+  "pool_max_idle": 1,
+  "attempts": 1,
+  "timeout": "2s",
+  "load_model": "closed-loop; no fixed offered RPS; in-flight calls drain",
+  "transport": "cleartext loopback gRPC; separate server/client processes; GOMAXPROCS=2 each",
+  "cache": "no Redis/application cache; ten-second workload warmup; OS/PG caches not flushed",
+  "isolation": "fresh FILE_COPY template clone per trial; clone checkpoints outside timed window",
+  "monitoring": "server Prometheus enabled consistently; pool metrics sampled once per second",
+  "limits": "PostgreSQL container: 2 CPUs, 2 GiB; primary only",
+  "machine": "macOS-26.5.1-arm64-arm-64bit",
+  "processor": "Apple M5 Pro",
+  "host_memory_bytes": 25769803776,
+  "postgres_container": {
+    "nano_cpus": 2000000000,
+    "memory_bytes": 2147483648,
+    "image": "sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71"
+  },
+  "go": "go version go1.27.1 darwin/arm64",
+  "git_head": "36ff0f9f02a8ddd9dc2d3189c51ded380baac4fb",
+  "source_sha256": {
+    "cmd/benchmark/main.go": "6270f8b666f3446bf1e2eaf4d082efaf9c7ea1f278cfde883983a815de901745",
+    "cmd/dbbench/main.go": "93eb5696166194b83c7da1118d235207d432c158b3f0fe7ff8fbc8af8942243b",
+    "cmd/dblab/main.go": "aa7e2529713002690d1f69f68c1543ea9c8ab17fbbb4957bf2c73357f5a8206b",
+    "cmd/migrate/main.go": "4f54a52b571bdff9d2bd32b32ec3196d25a52edf0c7714d765b8575b968765ab",
+    "cmd/server/main.go": "2bbb4416e3fa22cdb6bff5b0ad17fc49b0ad7722076ab14c0f73ef4954641f34",
+    "compose.postgres.yaml": "e1ccc2fb0dade7e6cbfe37edda486790679b213fbdb4d2987c6211de78b21bd0",
+    "go.mod": "78ba6fad587610696b8c360a693b8893eecb2b7e5fdaeed4c96d49fda36d87ab",
+    "go.sum": "1c17135703b829fd1c5075f9cdb5f043ed15c94891a72841e30328a05adcccce",
+    "internal/client/client.go": "272b26f7eba87f8f18eefd851062121188e668b2c7feaeff12c60578f10ae8dd",
+    "internal/database/database.go": "7227bce398ad04a3495d90f8d50645c75bd4f87bcc9f26ccb237776f8be5521c",
+    "internal/database/migrations/001_baseline.sql": "4f983d4f5502a40f56230c54d848938d7f36c8724dc7862924a5cb8e53ddbbb1",
+    "internal/imagev1/image.pb.go": "a34d44bba24f27e5c8850e1b74ce915ea48f2321705b6bb546e2b4f05364119f",
+    "internal/imagev1/image_grpc.pb.go": "f2fe38aac6039119e7708e9b0824c04868feda7263e3b5f84d08916d416fd9ca",
+    "internal/lab/dataset.go": "5293465455530bcf4d52c39416131ca1e92b680d06f82da57701a7c61ac6d21e",
+    "internal/lab/evidence.go": "1881310d6958b9b6c3c64fddf4b5a23f62e6fbef7ffec2d258bbbccb7fc5063b",
+    "internal/lab/seed.go": "3bdfb4139cdca34db517b866585a071b2b3caf3f7fcd917ed8bb596104421cec",
+    "internal/observability/metrics.go": "633f55b3cc7f0a6f42dd13bbab3541cb54a11cfb9d89bc5df5500eeb3e830b41",
+    "internal/query/images.go": "eb1668514e5b7585c6ff22ab6b7d138fe2c18bb49af8d3af7ad49e545c2276b5",
+    "internal/rpcspec/rpc.go": "2cc2a2b90e0653a505b861a1cfbbc2b1d7dda5ea85f66b42ea99a8b6ee18fc0c",
+    "internal/service/service.go": "68690adaca25cd035f299348a18c26bb434b18ebc2dce623646f3f1eaae31362",
+    "internal/storage/storage.go": "78451c3580686abee677a9727d95a4bf535ed38db295b33492ea250a5e564c2a",
+    "internal/testdb/testdb.go": "752a91974331998718615a38680f9e3a6ae32ff0a525fe919a2a0d896f5aaa8c",
+    "internal/transport/transport.go": "76a9b753aa88b520a03d19b81a39c89e5fe3e4c282ddb51c7a4cf9fc14e85804",
+    "internal/transport/upload.go": "5ca02f512efca2719d17d1f4527a930ef98464d7aa9629e56b45562c5285c32e",
+    "scripts/sis3-baseline.py": "4480a7efd2dfd6039b9ca0714a8f0beae1beeadab21bde995fac655393932fdb",
+    "scripts/sis3-report.py": "d0e274783ff3a54baa9f06f303bb3a2c3fcb880f99b15a05fc393d723618e1fa",
+    "sis3/workload.json": "4d7599afe0d97a4fcc031050a0a9b1199763e80d47d087c34486853e86472386"
+  },
+  "finished_utc": "2026-11-27T22:24:42.492784+00:00",
+  "completed_trials": 48
+}

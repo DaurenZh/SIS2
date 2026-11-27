@@ -1,0 +1,8 @@
+{
+  "note": "Representative EXPLAIN invocation; cached generic application plans may differ.",
+  "parameters": [
+    "2026-11-27T21:47:00.524119Z"
+  ],
+  "sql": "DELETE FROM idempotency WHERE expires_at \u003c= $1",
+  "write_rolled_back": true
+}

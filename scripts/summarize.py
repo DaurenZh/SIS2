@@ -1,11 +1,17 @@
 """Medians across complete repetitions, not pooled latency samples."""
 import csv
+import argparse
 import statistics
 from collections import defaultdict
 from pathlib import Path
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--results-dir", type=Path, default=Path("results"))
+args = parser.parse_args()
+results_dir = args.results_dir
+
 groups = defaultdict(list)
-with Path("results/raw.csv").open() as source:
+with (results_dir / "raw.csv").open() as source:
     for row in csv.DictReader(source):
         key = tuple(row[k] for k in ("protocol", "workload", "concurrency", "caption_chars"))
         groups[key].append(row)
@@ -13,7 +19,7 @@ with Path("results/raw.csv").open() as source:
 columns = ["protocol", "workload", "concurrency", "caption_chars", "runs", "errors",
            "rps", "p50_ms", "p95_ms", "p99_ms", "body_request_bytes", "body_response_bytes",
            "wire_sent_bytes_per_op", "wire_received_bytes_per_op", "retries"]
-with Path("results/summary.csv").open("w", newline="") as target:
+with (results_dir / "summary.csv").open("w", newline="") as target:
     writer = csv.writer(target)
     writer.writerow(columns)
     for key, rows in sorted(groups.items()):
@@ -24,15 +30,19 @@ lines = ["# Measured results", "", "Each regular row is the median of three runs
          "Response-loss rows have one run of 100 calls. Times include retries and backoff.", "",
          "| Protocol | Workload | Clients | Caption | RPS | p50 ms | p95 ms | p99 ms | Response body B | Wire sent/received B per call | Retries |",
          "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
-with Path("results/summary.csv").open() as source:
+with (results_dir / "summary.csv").open() as source:
     for r in csv.DictReader(source):
         lines.append(f"| {r['protocol']} | {r['workload']} | {r['concurrency']} | {r['caption_chars']} | "
                      f"{r['rps']} | {r['p50_ms']} | {r['p95_ms']} | {r['p99_ms']} | {r['body_response_bytes']} | "
                      f"{r['wire_sent_bytes_per_op']}/{r['wire_received_bytes_per_op']} | {r['retries']} |")
-lines.extend(["", "Environment:", "", "```text", Path("results/environment.txt").read_text().strip(), "```", "",
+lines.extend(["", "Environment:", "", "```text", (results_dir / "environment.txt").read_text().strip(), "```", "",
               "Raw samples: `raw.csv`; medians: `summary.csv`."])
-Path("results/REPORT.md").write_text("\n".join(lines) + "\n")
-print("Wrote results/summary.csv and results/REPORT.md")
+(results_dir / "REPORT.md").write_text("\n".join(lines) + "\n")
+print(f"Wrote {results_dir}/summary.csv and {results_dir}/REPORT.md")
+
+# New PostgreSQL trials must not overwrite the historical SIS2 SQLite results.
+if results_dir != Path("results"):
+    raise SystemExit(0)
 
 # Keep the README's selected results synchronized when the experiment is rerun.
 with Path("results/summary.csv").open() as source:

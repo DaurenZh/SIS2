@@ -1,0 +1,4 @@
+2026/11/28 03:23:20 object storage: local directory /Users/dauren/BackendHighLoaded/SIS2/sis3/results/baseline/trials/r3-expiry-candidates-c1/objects
+2026/11/28 03:23:20 Prometheus metrics 127.0.0.1:19095/metrics
+2026/11/28 03:23:20 gRPC 127.0.0.1:19090 (Protobuf)
+2026/11/28 03:23:20 REST 127.0.0.1:18080 (JSON)

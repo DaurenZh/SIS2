@@ -2,10 +2,12 @@ package observability
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -62,4 +64,18 @@ func TestMetricsBoundedRoutesAndOutcomes(t *testing.T) {
 	}
 	// Registries are independent: creating another instance must not panic.
 	New()
+}
+
+func TestPoolMetricsUseDatabaseStats(t *testing.T) {
+	m := New()
+	m.TrackPool(func() sql.DBStats {
+		return sql.DBStats{WaitCount: 7, WaitDuration: 1500 * time.Millisecond, OpenConnections: 2, InUse: 1, MaxOpenConnections: 5}
+	})
+	scrape := httptest.NewRecorder()
+	m.Handler().ServeHTTP(scrape, httptest.NewRequest("GET", "/metrics", nil))
+	for _, line := range []string{"sis3_db_pool_wait_total 7", "sis3_db_pool_wait_seconds_total 1.5", "sis3_db_pool_open 2", "sis3_db_pool_in_use 1", "sis3_db_pool_limit 5"} {
+		if !strings.Contains(scrape.Body.String(), line+"\n") {
+			t.Errorf("missing pool metric %q", line)
+		}
+	}
 }

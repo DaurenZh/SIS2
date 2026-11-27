@@ -1,0 +1,12 @@
+Validation executed before the full timed experiment:
+
+SIS3_TEST_DATABASE_URL=<local PostgreSQL URL> go test -race -count=1 ./... : PASS
+go vet ./... : PASS
+Isolated small seed integration: counts, counters, valid replay and deep cursor: PASS
+Nearest-rank percentiles and 85/10/3/1/1 mix tests: PASS
+Prometheus pool statistic value tests: PASS
+Eight diagnostic full-dataset smoke trials in .tools/sis3-smoke: PASS
+Full baseline: 48 trials; zero errors, zero retries, zero pool-sampling failures.
+Every trial: expected table growth verified, including warmup.
+Source hashes match the source used for the entire experiment.
+Optional real MinIO integration was skipped; byte transfers are outside this benchmark.

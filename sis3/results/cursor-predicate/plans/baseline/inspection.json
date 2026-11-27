@@ -1,0 +1,97 @@
+{
+  "dataset": {
+    "version": "sis3-v1",
+    "anchor": "2026-11-27T21:47:00.524119Z",
+    "users": 20000,
+    "images": 1000000,
+    "likes": 3000000,
+    "comments": 1000000,
+    "share_links": 100000,
+    "idempotency_records": 250000,
+    "large_owner_images": 50000
+  },
+  "captured_at": "2026-11-27T22:41:27.91679Z",
+  "database": "sis3_trial_40494_plan_baseline",
+  "settings": {
+    "autovacuum": "on",
+    "effective_cache_size": "4GB",
+    "fsync": "on",
+    "full_page_writes": "on",
+    "max_connections": "100",
+    "max_parallel_workers_per_gather": "2",
+    "plan_cache_mode": "auto",
+    "random_page_cost": "4",
+    "server_version": "18.7",
+    "shared_buffers": "128MB",
+    "synchronous_commit": "on",
+    "work_mem": "4MB"
+  },
+  "relations": [
+    {
+      "name": "users",
+      "rows": 20000,
+      "table_bytes": 1908736,
+      "index_bytes": 2621440,
+      "total_bytes": 4530176
+    },
+    {
+      "name": "images",
+      "rows": 1000000,
+      "table_bytes": 274948096,
+      "index_bytes": 228450304,
+      "total_bytes": 503398400
+    },
+    {
+      "name": "likes",
+      "rows": 3000000,
+      "table_bytes": 351223808,
+      "index_bytes": 404045824,
+      "total_bytes": 755269632
+    },
+    {
+      "name": "comments",
+      "rows": 1000000,
+      "table_bytes": 234160128,
+      "index_bytes": 76914688,
+      "total_bytes": 311074816
+    },
+    {
+      "name": "share_links",
+      "rows": 100000,
+      "table_bytes": 15802368,
+      "index_bytes": 7987200,
+      "total_bytes": 23789568
+    },
+    {
+      "name": "idempotency",
+      "rows": 250000,
+      "table_bytes": 84631552,
+      "index_bytes": 13500416,
+      "total_bytes": 98131968
+    }
+  ],
+  "image_status_counts": {
+    "DELETED": 50000,
+    "PENDING": 50000,
+    "READY": 900000
+  },
+  "expired_idempotency_records": 12500,
+  "likes_comments_shares_counter_totals": [
+    3000000,
+    1000000,
+    100000
+  ],
+  "index_definitions": {
+    "comments_pkey": "CREATE UNIQUE INDEX comments_pkey ON public.comments USING btree (comment_id)",
+    "idempotency_pkey": "CREATE UNIQUE INDEX idempotency_pkey ON public.idempotency USING btree (key)",
+    "images_by_owner": "CREATE INDEX images_by_owner ON public.images USING btree (owner_id, created_at DESC, image_id DESC)",
+    "images_pkey": "CREATE UNIQUE INDEX images_pkey ON public.images USING btree (image_id)",
+    "lab_dataset_pkey": "CREATE UNIQUE INDEX lab_dataset_pkey ON public.lab_dataset USING btree (singleton)",
+    "likes_pkey": "CREATE UNIQUE INDEX likes_pkey ON public.likes USING btree (image_id, user_id)",
+    "schema_migrations_pkey": "CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)",
+    "share_links_pkey": "CREATE UNIQUE INDEX share_links_pkey ON public.share_links USING btree (token)",
+    "users_pkey": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (user_id)",
+    "users_username_key": "CREATE UNIQUE INDEX users_username_key ON public.users USING btree (username)"
+  },
+  "counter_sample_mismatches": 0
+}

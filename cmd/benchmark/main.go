@@ -90,7 +90,12 @@ func run() error {
 		return fmt.Errorf("protocol must be grpc or rest")
 	}
 	ctx := context.Background()
-	owner := fmt.Sprintf("bench-%d", time.Now().UnixNano())
+	runID := fmt.Sprintf("bench-%d", time.Now().UnixNano())
+	user := &pb.CreateUserResponse{}
+	if err := api.Call(ctx, "CreateUser", &pb.CreateUserRequest{Username: runID, IdempotencyKey: runID + "-user"}, user); err != nil {
+		return fmt.Errorf("seed user: %w", err)
+	}
+	owner := user.User.UserId
 	caption := strings.Repeat("a", *captionSize)
 	// Isolated owner and keys per run ensure that every timed Create is a fresh
 	// INSERT, while every timed Get/List reads the same size seeded dataset.

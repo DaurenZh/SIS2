@@ -1,13 +1,36 @@
 .PHONY: test check run-server minio bench proto tools
 
 test:
-	go test -race ./...
+	SIS3_TEST_DATABASE_URL="$${SIS3_TEST_DATABASE_URL:-postgres://sis3:sis3_local_password@127.0.0.1:15432/sis3?sslmode=disable}" go test -race ./...
 
 check: test
 	go vet ./...
 
 run-server:
-	go run ./cmd/server
+	DATABASE_URL="$${DATABASE_URL:-postgres://sis3:sis3_local_password@127.0.0.1:15432/sis3?sslmode=disable}" go run ./cmd/server
+
+.PHONY: postgres-up postgres-stop migrate
+postgres-up:
+	docker compose -f compose.postgres.yaml up -d --wait
+
+postgres-stop:
+	docker compose -f compose.postgres.yaml stop postgres
+
+migrate:
+	DATABASE_URL="$${DATABASE_URL:-postgres://sis3:sis3_local_password@127.0.0.1:15432/sis3?sslmode=disable}" go run ./cmd/migrate
+
+.PHONY: sis3-seed sis3-plans sis3-baseline sis3-cursor
+sis3-seed:
+	python3 scripts/sis3-baseline.py --phase seed
+
+sis3-plans:
+	python3 scripts/sis3-baseline.py --phase plans
+
+sis3-baseline:
+	python3 scripts/sis3-baseline.py --phase bench
+
+sis3-cursor:
+	python3 scripts/sis3-cursor.py
 
 minio:
 	docker compose up -d

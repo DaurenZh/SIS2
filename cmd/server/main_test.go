@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"github.com/DaurenZh/SIS2/internal/testdb"
 	"net"
 	"os"
 	"os/exec"
@@ -32,7 +33,8 @@ func TestServerProcess(t *testing.T) {
 func serverProcess(t *testing.T, args ...string) *exec.Cmd {
 	t.Helper()
 	root := t.TempDir()
-	defaults := []string{"-test.run=^TestServerProcess$", "--", "-db", filepath.Join(root, "metadata.db"), "-objects", filepath.Join(root, "objects"), "-grpc-addr", "127.0.0.1:0", "-rest-addr", "127.0.0.1:0"}
+	cfg := testdb.Config(t)
+	defaults := []string{"-test.run=^TestServerProcess$", "--", "-database-url", cfg.URL, "-objects", filepath.Join(root, "objects"), "-grpc-addr", "127.0.0.1:0", "-rest-addr", "127.0.0.1:0"}
 	cmd := exec.Command(os.Args[0], append(defaults, args...)...)
 	cmd.Env = append(os.Environ(), "SIS2_STARTUP_TEST=1", "MINIO_ENDPOINT=")
 	return cmd

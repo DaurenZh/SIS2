@@ -4,6 +4,7 @@ package observability
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"strings"
 	"time"
@@ -40,6 +41,18 @@ func New() *Metrics {
 }
 func (m *Metrics) Handler() http.Handler {
 	return promhttp.HandlerFor(m.registry, promhttp.HandlerOpts{})
+}
+
+// TrackPool reads in-memory database/sql statistics, not SQL queries. Counters
+// include all calls since startup; the lab subtracts the post-warmup snapshot.
+func (m *Metrics) TrackPool(stats func() sql.DBStats) {
+	m.registry.MustRegister(
+		prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "sis3_db_pool_wait_total", Help: "Number of waits for a pool connection."}, func() float64 { return float64(stats().WaitCount) }),
+		prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "sis3_db_pool_wait_seconds_total", Help: "Cumulative time waiting for pool connections."}, func() float64 { return stats().WaitDuration.Seconds() }),
+		prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "sis3_db_pool_open", Help: "Currently open pool connections."}, func() float64 { return float64(stats().OpenConnections) }),
+		prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "sis3_db_pool_in_use", Help: "Pool connections currently in use."}, func() float64 { return float64(stats().InUse) }),
+		prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "sis3_db_pool_limit", Help: "Maximum open pool connections."}, func() float64 { return float64(stats().MaxOpenConnections) }),
+	)
 }
 func (m *Metrics) observe(protocol, operation string, failed bool, began time.Time) {
 	outcome := "success"

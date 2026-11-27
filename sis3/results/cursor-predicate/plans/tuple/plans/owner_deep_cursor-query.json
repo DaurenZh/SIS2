@@ -1,0 +1,11 @@
+{
+  "note": "Representative EXPLAIN invocation; cached generic application plans may differ.",
+  "parameters": [
+    "usr-cc1363c4271113ee30981c14bc65ce1a",
+    "2026-09-10T19:21:06.524119+05:00",
+    "img-a272d03d940d62088de126772a4d78f7",
+    21
+  ],
+  "sql": "SELECT image_id, owner_id, caption, status, likes_count, comments_count, shares_count, object_key, created_at FROM images WHERE owner_id=$1 AND status='READY' AND (created_at, image_id) \u003c ($2, $3) ORDER BY created_at DESC, image_id DESC LIMIT $4",
+  "write_rolled_back": false
+}
