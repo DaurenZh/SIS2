@@ -1,0 +1,5 @@
+variant,workload,layer,concurrency,configured_pool,runs,requests,errors,rps,p50_ms,p95_ms,p99_ms,pool_wait_count,pool_wait_ms_per_request,sampled_peak_open,sampled_peak_in_use
+before,expiry-candidates,sql,1,1,3,2974,0,82.66374961449297,9.024708,36.270167,39.717666,0,0.0,1,1
+after,expiry-candidates,sql,1,1,3,107041,0,2980.068520841662,0.311917,0.460667,0.794333,0,0.0,1,1
+before,create,grpc,16,1,3,17485,0,483.2857999253946,23.861416,92.539792,142.015583,5814,30.91108095305245,1,1
+after,create,grpc,16,1,3,17693,0,500.7901072329331,23.144666,91.779541,138.548708,6024,29.829564699917007,1,1

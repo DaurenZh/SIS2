@@ -21,6 +21,20 @@ type Config struct {
 }
 
 func Open(ctx context.Context, cfg Config) (*sql.DB, error) {
+	db, err := NewPool(cfg)
+	if err != nil {
+		return nil, err
+	}
+	if err := db.PingContext(ctx); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("connect PostgreSQL: %w", err)
+	}
+	return db, nil
+}
+
+// NewPool configures connections without making availability a startup
+// requirement. A standby can connect after the primary-backed API is ready.
+func NewPool(cfg Config) (*sql.DB, error) {
 	if cfg.URL == "" {
 		return nil, fmt.Errorf("DATABASE_URL is required")
 	}
@@ -35,10 +49,6 @@ func Open(ctx context.Context, cfg Config) (*sql.DB, error) {
 	db.SetMaxIdleConns(cfg.MaxIdle)
 	db.SetConnMaxIdleTime(time.Minute)
 	db.SetConnMaxLifetime(5 * time.Minute)
-	if err := db.PingContext(ctx); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("connect PostgreSQL: %w", err)
-	}
 	return db, nil
 }
 

@@ -32,6 +32,8 @@ func run() error {
 	metricsAddr := flag.String("metrics-addr", "", "optional Prometheus HTTP address, e.g. :9095 (disabled by default)")
 	readyFile := flag.String("ready-file", "", "optional PID file written after all listeners bind")
 	databaseURL := flag.String("database-url", os.Getenv("DATABASE_URL"), "PostgreSQL URL (defaults to DATABASE_URL)")
+	replicaURL := flag.String("replica-database-url", os.Getenv("REPLICA_DATABASE_URL"), "optional PostgreSQL standby for lists that tolerate lag")
+	replicaMaxLag := flag.Int64("replica-max-lag-bytes", 1024*1024, "maximum sampled replay lag for standby reads")
 	maxOpen := flag.Int("db-max-open", 1, "maximum database connections; baseline is 1")
 	maxIdle := flag.Int("db-max-idle", 1, "maximum idle database connections")
 	objectRoot := flag.String("objects", "objects", "local object directory if MINIO_ENDPOINT unset")
@@ -47,6 +49,13 @@ func run() error {
 		return err
 	}
 	defer svc.Close()
+	if *replicaURL != "" {
+		replica := database.Config{URL: *replicaURL, MaxOpen: *maxOpen, MaxIdle: *maxIdle}
+		if err := svc.EnableReplica(replica, *replicaMaxLag); err != nil {
+			return fmt.Errorf("configure replica reads: %w", err)
+		}
+		log.Print("list reads may use a PostgreSQL replica")
+	}
 	objects, err := configuredObjectStore(*objectRoot)
 	if err != nil {
 		return err
@@ -78,6 +87,9 @@ func run() error {
 	if *metricsAddr != "" {
 		metrics = observability.New()
 		metrics.TrackPool(svc.PoolStats)
+		if *replicaURL != "" {
+			metrics.TrackReplica(svc.ReplicaStats)
+		}
 		restHandler = metrics.HTTP(restHandler)
 		mux := http.NewServeMux()
 		mux.Handle("GET /metrics", metrics.Handler())

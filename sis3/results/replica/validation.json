@@ -1,0 +1,34 @@
+{
+  "topology": {
+    "application_name": "sis3_replica",
+    "state": "streaming",
+    "sync_state": "async"
+  },
+  "initial_standby_list": {
+    "fallbacks_total": 0.0,
+    "lag_bytes": 0.0,
+    "lists_total": 1.0,
+    "ready": 1.0
+  },
+  "paused": {
+    "standby_sql_caption": "original",
+    "primary_get_caption": "updated",
+    "idempotent_replay_matches": true,
+    "metrics_after_primary_fallback": {
+      "fallbacks_total": 1.0,
+      "lag_bytes": 608.0,
+      "lists_total": 1.0,
+      "ready": 0.0
+    }
+  },
+  "caught_up": {
+    "primary_write_lsn": "2/752BC628",
+    "standby_replay_lsn": "2/752BC628",
+    "metrics_after_replica_list": {
+      "fallbacks_total": 1.0,
+      "lag_bytes": 0.0,
+      "lists_total": 2.0,
+      "ready": 1.0
+    }
+  }
+}

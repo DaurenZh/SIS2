@@ -19,7 +19,7 @@ postgres-stop:
 migrate:
 	DATABASE_URL="$${DATABASE_URL:-postgres://sis3:sis3_local_password@127.0.0.1:15432/sis3?sslmode=disable}" go run ./cmd/migrate
 
-.PHONY: sis3-seed sis3-plans sis3-baseline sis3-cursor
+.PHONY: sis3-seed sis3-plans sis3-baseline sis3-cursor sis3-tune sis3-replica-up sis3-replica-stop
 sis3-seed:
 	python3 scripts/sis3-baseline.py --phase seed
 
@@ -31,6 +31,15 @@ sis3-baseline:
 
 sis3-cursor:
 	python3 scripts/sis3-cursor.py
+
+sis3-tune:
+	python3 scripts/sis3-tune.py "$(STAGE)"
+
+sis3-replica-up:
+	sh scripts/sis3-replica-up.sh
+
+sis3-replica-stop:
+	docker compose -f compose.postgres.yaml -f compose.replica.yaml stop postgres-replica
 
 minio:
 	docker compose up -d

@@ -1,0 +1,4 @@
+2026/11/28 13:46:41 object storage: local directory /Users/dauren/BackendHighLoaded/SIS2/sis3/results/pool/trials/r1-mix-c16-pool-1/objects
+2026/11/28 13:46:41 gRPC 127.0.0.1:19090 (Protobuf)
+2026/11/28 13:46:41 REST 127.0.0.1:18080 (JSON)
+2026/11/28 13:46:41 Prometheus metrics 127.0.0.1:19095/metrics

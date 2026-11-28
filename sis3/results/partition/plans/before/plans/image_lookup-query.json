@@ -1,0 +1,8 @@
+{
+  "note": "Representative EXPLAIN invocation; cached generic application plans may differ.",
+  "parameters": [
+    "img-b28f0defae694812f73b2dc36080a505"
+  ],
+  "sql": "SELECT image_id, owner_id, caption, status, likes_count, comments_count, shares_count, object_key, created_at FROM images WHERE image_id=$1 AND status!='DELETED'",
+  "write_rolled_back": false
+}

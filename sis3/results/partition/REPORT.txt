@@ -1,0 +1,64 @@
+SIS3 PARTITION EXPERIMENT
+
+Trials 12, measured requests 383,914, errors 0, retries 0, pool sampling failures 0.
+Warmup 5s, measurement 12s, repetitions per variant and configuration 3.
+Each trial uses a fresh database clone and the shared seed manifest. Variants alternate order by repetition.
+Latency percentiles are medians of per-trial nearest-rank percentiles. RPS counts completed requests per second.
+Workers wait for replies, so this closed-loop workload can underrepresent stalls at a fixed arrival rate.
+The layer column distinguishes direct SQL probes from full gRPC requests.
+Pool wait ms/request divides cumulative wait time by the request count. Peak connections are sampled.
+postgres container limit 2 CPUs and 2 GiB memory.
+
+MEDIAN RESULTS
+Variant    Workload            Layer  C    p95 ms    p99 ms        RPS  Wait ms/req  Wait count  Peak open Errors
+before     like-probe          sql   1     0.265     0.347     4946.7        0.000         0.0          1      0
+after      like-probe          sql   1     0.281     0.354     4575.3        0.000         0.0          1      0
+before     like-insert         grpc 16    78.495   120.026      582.4       25.635     7,004.0          1      0
+after      like-insert         grpc 16    80.675   130.982      557.4       26.780     6,706.0          1      0
+
+CHANGE VS BEFORE FROM CONFIGURATION MEDIANS
+Negative latency change means faster. The RPS ratio is variant RPS divided by control RPS.
+  after like-probe C1: p95 +5.9%, p99 +2.0%, RPS 0.92x.
+  after like-insert C16: p95 +2.8%, p99 +9.1%, RPS 0.96x.
+
+REPRESENTATIVE QUERY PLANS AND STORAGE
+EXPLAIN execution is database-side. Full plans and bound parameters are in each variant's plans directory.
+Treatment setup using sis3/sql/partition-likes.sql took 55.166 seconds outside the timed trials.
+before
+  like_pair_probe: Index Only Scan. Indexes likes_pkey. Relations likes.
+    Output rows 1, approximately 0 rows filtered, 0/5 shared hit/read blocks. Execution 1.045 ms.
+    Index condition ((image_id = 'img-9a9ef82b37b49bf44032d2826f9ef9fb'::text) AND (user_id = 'usr-ae89818d003879a61ad4e684b8e57882'::text)).
+    Heap fetches 0.
+  likes storage including children: 351,223,808 heap bytes, 404,045,824 index bytes.
+    likes_pkey: 404,045,824 bytes.
+after
+  like_pair_probe: Index Only Scan. Indexes likes_p2_pkey. Relations likes_p2.
+    Output rows 1, approximately 0 rows filtered, 0/4 shared hit/read blocks. Execution 0.178 ms.
+    Index condition ((image_id = 'img-9a9ef82b37b49bf44032d2826f9ef9fb'::text) AND (user_id = 'usr-ae89818d003879a61ad4e684b8e57882'::text)).
+    Heap fetches 0.
+  likes storage including children: 351,510,528 heap bytes, 402,464,768 index bytes.
+    likes_p0_pkey: 49,496,064 bytes.
+    likes_p1_pkey: 50,782,208 bytes.
+    likes_p2_pkey: 49,512,448 bytes.
+    likes_p3_pkey: 50,511,872 bytes.
+    likes_p4_pkey: 50,823,168 bytes.
+    likes_p5_pkey: 50,192,384 bytes.
+    likes_p6_pkey: 50,495,488 bytes.
+    likes_p7_pkey: 50,651,136 bytes.
+    likes_pkey: 0 bytes.
+    likes_p0: FOR VALUES WITH (modulus 8, remainder 0), estimated 373,520 rows.
+    likes_p1: FOR VALUES WITH (modulus 8, remainder 1), estimated 375,368 rows.
+    likes_p2: FOR VALUES WITH (modulus 8, remainder 2), estimated 374,655 rows.
+    likes_p3: FOR VALUES WITH (modulus 8, remainder 3), estimated 375,753 rows.
+    likes_p4: FOR VALUES WITH (modulus 8, remainder 4), estimated 375,500 rows.
+    likes_p5: FOR VALUES WITH (modulus 8, remainder 5), estimated 374,721 rows.
+    likes_p6: FOR VALUES WITH (modulus 8, remainder 6), estimated 375,736 rows.
+    likes_p7: FOR VALUES WITH (modulus 8, remainder 7), estimated 374,747 rows.
+Rolled-back diagnostic writes still generate WAL. Full-page images depend on page state and checkpoints.
+
+INTERPRETATION
+Compare the accessed likes relations in the pair lookup with the partition count. An equality on image_id can eliminate all nonmatching hash leaves.
+Lookup already had a composite primary-key index, and LikeImage still writes the parent image counter. A narrower index alone does not guarantee an end-to-end gain.
+Partitioning copies rows and rebuilds physical indexes. DDL time, free space, visibility, and index bloat can also affect the comparison.
+
+See raw.csv for every repetition, summary.csv for medians, comparison.csv for changes, and trials/ for complete records.

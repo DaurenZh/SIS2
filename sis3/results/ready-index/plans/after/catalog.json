@@ -1,0 +1,116 @@
+{
+  "indexes": [
+    {
+      "name": "comments_pkey",
+      "definition": "CREATE UNIQUE INDEX comments_pkey ON public.comments USING btree (comment_id)",
+      "bytes": 76914688
+    },
+    {
+      "name": "idempotency_pkey",
+      "definition": "CREATE UNIQUE INDEX idempotency_pkey ON public.idempotency USING btree (key)",
+      "bytes": 13500416
+    },
+    {
+      "name": "images_by_owner",
+      "definition": "CREATE INDEX images_by_owner ON public.images USING btree (owner_id, created_at DESC, image_id DESC)",
+      "bytes": 151855104
+    },
+    {
+      "name": "images_pkey",
+      "definition": "CREATE UNIQUE INDEX images_pkey ON public.images USING btree (image_id)",
+      "bytes": 76595200
+    },
+    {
+      "name": "images_ready_by_owner",
+      "definition": "CREATE INDEX images_ready_by_owner ON public.images USING btree (owner_id, created_at DESC, image_id DESC) WHERE (status = 'READY'::text)",
+      "bytes": 102096896
+    },
+    {
+      "name": "lab_dataset_pkey",
+      "definition": "CREATE UNIQUE INDEX lab_dataset_pkey ON public.lab_dataset USING btree (singleton)",
+      "bytes": 16384
+    },
+    {
+      "name": "likes_pkey",
+      "definition": "CREATE UNIQUE INDEX likes_pkey ON public.likes USING btree (image_id, user_id)",
+      "bytes": 404045824
+    },
+    {
+      "name": "schema_migrations_pkey",
+      "definition": "CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)",
+      "bytes": 16384
+    },
+    {
+      "name": "share_links_pkey",
+      "definition": "CREATE UNIQUE INDEX share_links_pkey ON public.share_links USING btree (token)",
+      "bytes": 7987200
+    },
+    {
+      "name": "users_pkey",
+      "definition": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (user_id)",
+      "bytes": 1548288
+    },
+    {
+      "name": "users_username_key",
+      "definition": "CREATE UNIQUE INDEX users_username_key ON public.users USING btree (username)",
+      "bytes": 1073152
+    }
+  ],
+  "relations": [
+    {
+      "name": "comments",
+      "kind": "r",
+      "heap_bytes": 234160128,
+      "index_bytes": 76914688
+    },
+    {
+      "name": "idempotency",
+      "kind": "r",
+      "heap_bytes": 84631552,
+      "index_bytes": 13500416
+    },
+    {
+      "name": "images",
+      "kind": "r",
+      "heap_bytes": 274948096,
+      "index_bytes": 330547200
+    },
+    {
+      "name": "lab_dataset",
+      "kind": "r",
+      "heap_bytes": 49152,
+      "index_bytes": 16384
+    },
+    {
+      "name": "likes",
+      "kind": "r",
+      "heap_bytes": 351223808,
+      "index_bytes": 404045824
+    },
+    {
+      "name": "schema_migrations",
+      "kind": "r",
+      "heap_bytes": 49152,
+      "index_bytes": 16384
+    },
+    {
+      "name": "share_links",
+      "kind": "r",
+      "heap_bytes": 15802368,
+      "index_bytes": 7987200
+    },
+    {
+      "name": "users",
+      "kind": "r",
+      "heap_bytes": 1908736,
+      "index_bytes": 2621440
+    }
+  ],
+  "migrations": [
+    [
+      "001_baseline.sql",
+      "4f983d4f5502a40f56230c54d848938d7f36c8724dc7862924a5cb8e53ddbbb1"
+    ]
+  ],
+  "partitions": null
+}

@@ -1,0 +1,21 @@
+{
+  "manifest": {
+    "likes": 3000000,
+    "users": 20000,
+    "anchor": "2026-11-27T21:47:00.524119Z",
+    "images": 1000000,
+    "version": "sis3-v1",
+    "comments": 1000000,
+    "share_links": 100000,
+    "large_owner_images": 50000,
+    "idempotency_records": 250000
+  },
+  "users": 20000,
+  "images": 1000000,
+  "ready": 900000,
+  "likes": 3000000,
+  "comments": 1000000,
+  "shares": 100000,
+  "replays": 250000,
+  "likes_counter_sum": 3000000
+}

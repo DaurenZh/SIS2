@@ -1,0 +1,9 @@
+{
+  "note": "Representative EXPLAIN invocation; cached generic application plans may differ.",
+  "parameters": [
+    "usr-cc1363c4271113ee30981c14bc65ce1a",
+    21
+  ],
+  "sql": "SELECT image_id, owner_id, caption, status, likes_count, comments_count, shares_count, object_key, created_at FROM images WHERE owner_id=$1 AND status='READY' ORDER BY created_at DESC, image_id DESC LIMIT $2",
+  "write_rolled_back": false
+}

@@ -1,0 +1,61 @@
+{
+  "stage": "replica",
+  "warmup": "5s",
+  "duration": "12s",
+  "repetitions": 3,
+  "profiles": [
+    [
+      "owner-deep",
+      16
+    ],
+    [
+      "mix",
+      16
+    ]
+  ],
+  "variants": [
+    [
+      "primary",
+      5
+    ],
+    [
+      "replica",
+      5
+    ]
+  ],
+  "replication": {
+    "server_version": "18.7",
+    "synchronous_standby_names": "",
+    "connections": [
+      {
+        "name": "sis3_replica",
+        "state": "streaming",
+        "sync_state": "async",
+        "sent_lsn": "2/75B95A10",
+        "replay_lsn": "2/75B95A10"
+      }
+    ]
+  },
+  "resources": {
+    "postgres": {
+      "image": "sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71",
+      "cpu_nanos": 2000000000,
+      "memory_bytes": 2147483648
+    },
+    "postgres-replica": {
+      "image": "sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71",
+      "cpu_nanos": 2000000000,
+      "memory_bytes": 2147483648
+    }
+  },
+  "started_unix": 1795854890.643592,
+  "transport": "gRPC or direct SQL probe",
+  "attempts": 1,
+  "timeout_ms": 2000,
+  "closed_loop": true,
+  "go": "go version go1.27.1 darwin/arm64",
+  "server_sha256": "95e987908e5180e0e86a17f977c84de4ecd2a332c7c62c685c536878866641b1",
+  "client_sha256": "e7fed341f833dc267b73dffd9493eabfbec3dfd32e6b73ddd47230176269c32f",
+  "completed_trials": 12,
+  "finished_unix": 1795855125.779011
+}

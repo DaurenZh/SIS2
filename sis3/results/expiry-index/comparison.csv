@@ -1,0 +1,3 @@
+control,variant,workload,layer,concurrency,control_p95_ms,variant_p95_ms,control_p99_ms,variant_p99_ms,control_rps,variant_rps,control_pool_wait_ms_per_request,variant_pool_wait_ms_per_request,p95_change_percent,p99_change_percent,rps_ratio
+before,after,expiry-candidates,sql,1,36.270167,0.460667,39.717666,0.794333,82.66374961449297,2980.068520841662,0.0,0.0,-98.72990107820567,-98.00005116111305,36.05048808866497
+before,after,create,grpc,16,92.539792,91.779541,142.015583,138.548708,483.2857999253946,500.7901072329331,30.91108095305245,29.829564699917007,-0.8215395599765474,-2.4411933724202584,1.0362193702158033

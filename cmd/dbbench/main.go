@@ -98,7 +98,7 @@ func main() {
 func run() error {
 	address := flag.String("grpc-addr", "127.0.0.1:19090", "dedicated benchmark server")
 	metrics := flag.String("metrics-url", "http://127.0.0.1:19095/metrics", "same server's pool metrics")
-	workload := flag.String("workload", "get", "get, owner-first, owner-deep, mix, like-insert, like-hot-duplicate, expiry-candidates or like-probe")
+	workload := flag.String("workload", "get", "get, owner-first, owner-deep, mix, create, complete, like-insert, like-hot-duplicate, expiry-candidates or like-probe")
 	concurrency := flag.Int("concurrency", 1, "closed-loop workers")
 	warmup := flag.Duration("warmup", 10*time.Second, "untimed warmup duration")
 	duration := flag.Duration("duration", 30*time.Second, "measurement start window; drain in-flight calls afterwards")
@@ -111,7 +111,7 @@ func run() error {
 	if *concurrency < 1 || *warmup < 0 || *duration <= 0 || *timeout <= 0 {
 		return fmt.Errorf("invalid timing/concurrency configuration")
 	}
-	valid := map[string]bool{"get": true, "owner-first": true, "owner-deep": true, "mix": true, "like-insert": true, "like-hot-duplicate": true, "expiry-candidates": true, "like-probe": true}
+	valid := map[string]bool{"get": true, "owner-first": true, "owner-deep": true, "mix": true, "create": true, "complete": true, "like-insert": true, "like-hot-duplicate": true, "expiry-candidates": true, "like-probe": true}
 	if !valid[*workload] {
 		return fmt.Errorf("unknown workload %q", *workload)
 	}
@@ -159,7 +159,12 @@ func run() error {
 	go b.samplePool(stopSampling, samples, samplingErrors)
 	// Separate user rounds avoid reusing likes inserted during warmup. The read
 	// trace starts at a fixed index in every trial, independent of run throughput.
-	measured := b.phase(*duration, "measured", uint64(d.ReadyCount())*1000)
+	offset := uint64(d.ReadyCount()) * 1000
+	if *workload == "complete" {
+		// Complete disjoint sets of seeded PENDING images in each phase.
+		offset = uint64(d.Images / 40)
+	}
+	measured := b.phase(*duration, "measured", offset)
 	cancelSampling()
 	poolSamples := <-samples
 	result.SamplingErrors = <-samplingErrors
@@ -194,6 +199,13 @@ func run() error {
 		}
 	}
 	result.RowGrowth = map[string]int64{}
+	if *workload == "complete" {
+		var ready int64
+		if err := db.QueryRow(`SELECT count(*) FROM images WHERE status='READY'`).Scan(&ready); err != nil {
+			return err
+		}
+		result.RowGrowth["ready_images"] = ready - int64(d.ReadyCount())
+	}
 	for _, table := range []struct {
 		name  string
 		count int
@@ -246,6 +258,10 @@ func (b *benchmark) request(sequence uint64, phase string) (string, proto.Messag
 		return "ListUserImages", &pb.ListUserImagesRequest{OwnerId: lab.UserID(owner), Limit: 20}, &pb.ListUserImagesResponse{}
 	case "owner-deep":
 		return "ListUserImages", &pb.ListUserImagesRequest{OwnerId: lab.UserID(1), Limit: 20, Cursor: b.targets.Cursor}, &pb.ListUserImagesResponse{}
+	case "complete":
+		// Seed places one PENDING image at position 19 in each block of 20.
+		image := int(sequence)*20 + 19
+		return "CompleteUpload", &pb.CompleteUploadRequest{ImageId: lab.ImageID(image)}, &pb.GetImageResponse{}
 	case "like-insert":
 		image, user := b.dataset.NewLike(sequence)
 		return "LikeImage", &pb.LikeImageRequest{ImageId: lab.ImageID(image), UserId: lab.UserID(user)}, &pb.LikeImageResponse{}

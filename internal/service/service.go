@@ -28,7 +28,8 @@ import (
 
 type Server struct {
 	pb.UnimplementedImageServiceServer
-	db *sql.DB
+	db      *sql.DB
+	replica *readReplica
 }
 
 // NewPostgresServer opens a bounded pool and applies pending migrations before
@@ -48,7 +49,14 @@ func NewPostgresServer(ctx context.Context, cfg database.Config) (*Server, error
 
 func (s *Server) PoolStats() sql.DBStats { return s.db.Stats() }
 
-func (s *Server) Close() error { return s.db.Close() }
+func (s *Server) Close() error {
+	if s.replica == nil {
+		return s.db.Close()
+	}
+	s.replica.cancel()
+	<-s.replica.done
+	return errors.Join(s.replica.db.Close(), s.db.Close())
+}
 
 // PruneIdempotency bounds storage. TTL is the replay guarantee, not a promise of
 // forever deduplication: after 24 hours callers must reconcile before retrying.
@@ -348,21 +356,44 @@ func (s *Server) ListUserImages(ctx context.Context, r *pb.ListUserImagesRequest
 		statement = query.ListOwnerImagesCursor
 		args = []any{r.OwnerId, createdAt, c.ID, limit + 1}
 	}
-	rows, err := s.db.QueryContext(ctx, statement, args...)
+	if s.replica != nil {
+		if s.replica.ready() {
+			replicaCtx, cancel := context.WithTimeout(ctx, replicaQueryTimeout)
+			page, err := readImagePage(replicaCtx, s.replica.db, statement, args, limit)
+			cancel()
+			if err == nil {
+				s.replica.lists.Add(1)
+				return page, nil
+			}
+		}
+		if ctx.Err() != nil {
+			return nil, dbError(ctx, ctx.Err())
+		}
+		s.replica.fallbacks.Add(1)
+	}
+	page, err := readImagePage(ctx, s.db, statement, args, limit)
 	if err != nil {
 		return nil, dbError(ctx, err)
+	}
+	return page, nil
+}
+
+func readImagePage(ctx context.Context, db *sql.DB, statement string, args []any, limit int32) (*pb.ListUserImagesResponse, error) {
+	rows, err := db.QueryContext(ctx, statement, args...)
+	if err != nil {
+		return nil, err
 	}
 	defer rows.Close()
 	out := &pb.ListUserImagesResponse{}
 	for rows.Next() {
 		i, err := scanImage(rows)
 		if err != nil {
-			return nil, dbError(ctx, err)
+			return nil, err
 		}
 		out.Items = append(out.Items, i)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, dbError(ctx, err)
+		return nil, err
 	}
 	if len(out.Items) > int(limit) {
 		out.Items = out.Items[:limit]

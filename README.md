@@ -69,30 +69,56 @@ when the PostgreSQL test URL is configured.
 
 ## SIS3 Database Tuning
 
-The assignment asks for a schema and indexes designed around the workload,
-query plans from `EXPLAIN ANALYZE`, partitioning, read replicas, and connection
-pooling. The p95/p99 comparisons below show how much each completed tuning
-change helped and what PostgreSQL did differently.
+The lab tunes PostgreSQL for image metadata and social interactions. It holds
+the gRPC transport fixed and uses a separate control for each database change.
 
-[Schema](#postgresql-schema-and-indexes) · [Workload](#workload-and-seed-data) ·
-[Baseline](#baseline-benchmark-and-query-plans) · [Cursor experiment](#cursor-predicate-experiment) ·
-[Reproduction](#inspect-and-reproduce-sis3)
+1. [Design the schema and indexes for the workload](#1-design-the-schema-and-indexes-for-the-workload)
+2. [Analyze query plans with EXPLAIN ANALYZE](#2-analyze-query-plans-with-explain-analyze)
+3. [Apply partitioning, read replicas, and connection pooling](#3-apply-partitioning-read-replicas-and-connection-pooling)
+4. [Before/after benchmark with p95/p99 and explanation of every gain](#4-beforeafter-benchmark-with-p95p99-and-explanation-of-every-gain)
 
-| Requirement | Status | Evidence or experiment |
-|---|---|---|
-| PostgreSQL schema and initial indexes | Implemented | Versioned schema, owner-list index, and concurrency tests |
-| Baseline plans and p95/p99 | Measured | 48 trials on the seeded workload, including a 10,000-row cursor |
-| Cursor predicate | Implemented and measured | 12 before/after pairs, for 24 trials with the original indexes and pool settings |
-| Additional indexes | Planned | Test a `READY` partial owner index and an expiry index in separate experiments |
-| Connection pooling | Implemented, tuning pending | Go limits open and idle connections. Measure pool sizes against the one-connection baseline |
-| Table partitioning | Planned | Test hash partitioning of `likes` by `image_id` and check pruning in the plan |
-| Read replica | Planned | Test asynchronous replication, lag, and which reads can use the replica |
+[Inspect and reproduce SIS3](#inspect-and-reproduce-sis3)
 
-Start with the [baseline report](sis3/results/baseline/REPORT.txt), then read
-the [paired cursor report](sis3/results/cursor-predicate/REPORT.txt) for the
-first before/after result.
+### 1. Design the schema and indexes for the workload
 
-### PostgreSQL Schema and Indexes
+#### Workload and Seed Data
+
+SIS1 assumes 100 million daily users and 50 image views per user, or about
+5 billion views per day. It also assumes 230 million write API calls per day
+when upload creation and completion are counted separately. Views may be
+served by a CDN, and one API call can issue several SQL statements. These
+assumptions motivate a read-heavy scenario for the laptop lab. The lab's
+operation mix is an explicit design choice. [Workload specification](sis3/workload.json).
+
+| Seed table | Verified rows | Distribution |
+|---|---:|---|
+| `users` | 20,000 | Valid owners and interaction authors |
+| `images` | 1,000,000 | 90% `READY`, 5% `PENDING`, 5% `DELETED`. One owner has 50,000 images |
+| `likes` | 3,000,000 | Unique image/user pairs |
+| `comments` | 1,000,000 | Valid image/author references |
+| `share_links` | 100,000 | Share tokens with expiry timestamps |
+| `idempotency` | 250,000 | Valid Protobuf replay records. 12,500 are expired at the seed cutoff |
+
+Images span 12 months, and most captions contain 80 characters with a small
+1,000-character sample. The synthetic read trace chooses 80% of its targets
+from a hot set containing 20% of the `READY` images. The seed records its
+timestamp anchor and runs `VACUUM (ANALYZE)` to refresh planner statistics.
+The inspection verifies row counts and counters. Tables and indexes occupy
+about 1.58 GiB. Object keys in the seed are metadata placeholders.
+[Measured dataset and sizes](sis3/results/baseline/inspection.json).
+
+| Profile | Purpose |
+|---|---|
+| `get` | `GetImage` by primary key as a control |
+| `owner-first` | Latest 20 `READY` images for the large owner |
+| `owner-deep` | 20 images after the 10,000th `READY` row for the same owner |
+| `mix` | 85% GET, 10% list, 3% new like, 1% create comment, 1% create image |
+| `like-insert` | New likes distributed across images, with matching counter updates |
+| `like-hot-duplicate` | Repeated like for one existing pair, exercising the row lock and duplicate check |
+| `expiry-candidates` | SQL lookup of the first 500 expired replay keys, ordered by expiry and key |
+| `like-probe` | SQL lookup of one known image/user pair for the partitioning comparison |
+
+#### PostgreSQL Schema and Indexes
 
 PostgreSQL fits the relationships in the metadata workload. Foreign keys
 connect users, images, and interactions. One transaction can add a keyed comment,
@@ -120,13 +146,24 @@ The expiry scan uses a different access pattern because its predicate is on
 `expires_at`. The migration defines these keys and the owner index.
 [Baseline migration](internal/database/migrations/001_baseline.sql).
 
-### Transactions and Migration Safety
+Two additional indexes address specific queries:
+
+- `idempotency_by_expiry (expires_at, key)` follows the expiry predicate and
+  sort order for selecting up to 500 expired keys. Every replay insert also
+  maintains the index. [Expiry index SQL](sis3/sql/expiry-index.sql).
+- `images_ready_by_owner (owner_id, created_at DESC, image_id DESC) WHERE status = 'READY'`
+  contains only rows that the owner-list query can return. The experiment
+  adds it beside the full owner index. Completing a seeded `PENDING` image
+  exercises the cost of adding it to the partial index. [Partial index SQL](sis3/sql/ready-index.sql).
+
+#### Transactions and Migration Safety
 
 Startup applies pending SQL files in filename order inside one transaction. A
 transaction-level advisory lock prevents two server instances from applying
 migrations concurrently. `schema_migrations` records the filename, SHA-256
 checksum, and application time. Startup rejects an edited migration whose
-checksum differs from the recorded value. [Migration runner](internal/database/database.go).
+checksum differs from the recorded value. Add a new numbered SQL file for
+each later schema change. [Migration runner](internal/database/database.go).
 
 Read the implementation in this order:
 
@@ -168,70 +205,138 @@ The demo and load scripts create a user before creating images. The redundant
 legacy `images.idempotency_key` column is absent in the new schema. Old SQLite
 files are left untouched; their data is **not imported** into PostgreSQL.
 
-For direct Go commands, set the URLs explicitly:
+### 2. Analyze query plans with EXPLAIN ANALYZE
 
-```sh
-export DATABASE_URL='postgres://sis3:sis3_local_password@127.0.0.1:15432/sis3?sslmode=disable'
-export SIS3_TEST_DATABASE_URL="$DATABASE_URL"
-go run ./cmd/migrate                 # safe to repeat; startup also applies pending files
-go test -race -count=1 ./...         # includes PostgreSQL integration tests
-go run ./cmd/server -db-max-open 1 -db-max-idle 1
+`EXPLAIN ANALYZE` executes the statement and records how PostgreSQL ran it.
+`Index Cond` shows what the index can use to narrow the scan. `Filter` and
+`Rows Removed by Filter` show rows examined and discarded after the scan found
+them. `BUFFERS` shows block accesses, including shared hits and reads. The gRPC
+latency also includes waiting for a Go pool connection, serialization, and
+the client/server round trip. [PostgreSQL EXPLAIN guide](https://www.postgresql.org/docs/18/using-explain.html).
+
+| Baseline plan | What PostgreSQL did | Design decision |
+|---|---|---|
+| [Image lookup](sis3/results/baseline/plans/image_lookup.json) | Primary-key index scan, one row | Keep as a control for query tuning |
+| [First owner page](sis3/results/baseline/plans/owner_large_first.json) | Owner index scan, two rows filtered before it found 21 | Measure any additional gain from a `READY` partial index |
+| [Deep cursor](sis3/results/baseline/plans/owner_deep_cursor.json) | Owner index scan, 11,111 rows filtered before it found 21 | Move the cursor boundary into the index condition |
+| [Expired-key candidates](sis3/results/baseline/plans/expiry_candidates.json) | Parallel sequential scan and sort, then a limit of 500 | Test whether an expiry/key index can walk the matches in order |
+| [Like-pair lookup](sis3/results/baseline/plans/like_pair_probe.json) | Index-only scan on `(image_id, user_id)` | Compare with the corresponding partition-local index after partitioning |
+
+The list fetches 21 rows for a 20-item page. The extra row determines whether
+there is another page. Each saved plan has a companion file with the SQL and
+bound parameters.
+[Baseline plans](sis3/results/baseline/plans).
+
+#### Cursor Predicate Experiment
+
+The first tuning change replaces the condition for a request that includes a
+cursor. [Shared list queries](internal/query/images.go).
+
+```sql
+-- Before
+created_at < $2 OR (created_at = $2 AND image_id < $3)
+-- After
+(created_at, image_id) < ($2, $3)
 ```
 
-These credentials are for the local course demo. The baseline has one pooled
-connection. Integration tests configure eight to exercise concurrent requests.
+PostgreSQL compares the timestamp first and compares IDs when timestamps tie.
+Both columns are `NOT NULL`, so the new predicate preserves the same exclusive
+cursor boundary and descending order. It lets the existing owner/time/ID B-tree
+start at the cursor. The API and cursor encoding stay compatible.
+[The equivalence test](internal/query/cursor_test.go) checks tied timestamps,
+boundary cases, owner/status filtering, and complete pagination.
+
+| Plan evidence | Original `OR` predicate | Row comparison |
+|---|---|---|
+| Index | `images_by_owner` | `images_by_owner` |
+| `Index Cond` | `owner_id` equality | `owner_id` equality and timestamp/ID cursor boundary |
+| Rows filtered | 11,111 | 3 |
+| Rows returned to the service | 21 | 21 |
+| Shared block accesses (hits + reads) | 11,326 | 28 |
+
+The old scan starts at the newest image for the owner and filters until it
+passes the cursor. The new scan seeks to the cursor boundary in the same
+B-tree. It still checks `status = 'READY'` on the rows it finds. Both plans
+produce the same page. [Plan comparison](sis3/results/cursor-predicate/plan-comparison.json).
+
+#### Plans with the additional indexes
+
+| Query | Before | With the additional index |
+|---|---|---|
+| Find 500 expired replay keys | Parallel sequential scan and sort | Ordered index-only scan with zero heap fetches |
+| Hourly delete of expired replay rows | Sequential scan | Bitmap index scan and bitmap heap scan before deleting the rows |
+| Owner list with tuple cursor | Full owner index finds the cursor and filters three rows | Partial index finds the cursor and filters zero rows |
+
+The expiry candidate probe and hourly delete are separate queries. The delete
+plan executes inside a transaction that rolls back on a disposable clone.
+The write diagnostics also roll back after running fixed 1,000-row statements
+with `EXPLAIN (ANALYZE, BUFFERS, WAL)`. Full-page WAL images depend on the page
+state and checkpoint. [Expiry plans](sis3/results/expiry-index/plans) ·
+[READY plans](sis3/results/ready-index/plans) ·
+[Expiry write diagnostic](sis3/sql/expiry-write-plan.sql) ·
+[READY write diagnostic](sis3/sql/ready-write-plan.sql).
+
+<a name="sis3-tuning-stages"></a>
+
+### 3. Apply partitioning, read replicas, and connection pooling
+
+#### Partitioning likes
+
+The migration locks `likes`, copies its data into eight hash partitions
+keyed by `image_id`, checks the copy count, and swaps the tables in one
+transaction. The `(image_id, user_id)` key includes the partition key, so
+duplicate pairs reach the same child and its unique index. The service
+continues inserting into the parent. The storage report sums physical heap
+and index bytes across the leaves. [Partition migration](sis3/sql/partition-likes.sql) ·
+[Correctness test](internal/service/partition_test.go).
+
+The migration ran on a clone with 3 million likes. The saved plan accesses
+`likes_p2` alone and prunes the other seven partitions.
+[Partitioned lookup plan](sis3/results/partition/plans/after/plans/like_pair_probe.json).
+
+#### Replica reads
+
+The standby receives the primary's write-ahead log (WAL) asynchronously and
+serves read queries on port `15433`. Setting `REPLICA_DATABASE_URL` opts this
+deployment's list requests into replica reads that can be stale. `GetImage`,
+mutations, and idempotency replays use the primary. The service samples WAL
+positions every 500 ms and checks that replay is active. It falls back to the
+primary if the sample is old, lag exceeds 1 MiB, or the replica read fails
+or takes longer than its 150 ms budget. [Routing implementation](internal/service/replica.go) ·
+[Compose standby](compose.replica.yaml).
+
+The live check paused replay and updated an image. Primary GET returned the
+new caption, the paused standby still held the old caption, and list reads
+fell back to the primary. The standby served lists again after replay reached
+the write's WAL position. [Replay-pause and recovery validation](sis3/results/replica/post-reseed/validation.json).
+
+Both benchmark variants use the same streaming primary and standby. The
+primary pool cap is five in each variant. Enabling routing adds a second
+pool capped at five connections for standby reads. The standby contributes
+two CPUs and 2 GiB to this lab topology.
+
+#### Connection pool sizing
+
+The baseline has one pooled connection. Integration tests configure eight
+to exercise concurrent requests.
 `-db-max-open` caps open connections and `-db-max-idle` caps the idle connections
 kept for reuse. Idle connections can expire after one minute, and connections
 are rotated after five minutes. When the metrics listener is enabled, the server
 exports the count and duration of pool waits and the numbers of open and in-use
 connections. [Pool metrics](internal/observability/metrics.go).
 
-`make check` uses the local test URL by default. Bare `go test` without
-`SIS3_TEST_DATABASE_URL` skips database integration tests explicitly; setting an
-unreachable URL fails them. Each test creates and drops its own random schema,
-so it never resets the application's tables. The test user needs schema creation
-permissions. Optional real MinIO tests additionally need `SIS2_TEST_MINIO_ENDPOINT`.
-Applied migrations are immutable: add a new numbered SQL file for each later
-schema change instead of editing `001_baseline.sql` after application.
+The pool sweep runs the same mix at 16 and 64 workers, with connection caps
+of 1, 5, 20, or 100. Pool wait per request measures the time spent borrowing
+a connection. A request can still wait on CPU, locks, and storage after
+acquiring one. The report includes sampled peak open connections because
+the configured cap can exceed the number of workers. [Pool configuration](internal/database/database.go).
 
-### Workload and Seed Data
+To try the lower-tail setting with the local demo URL configured below, run
+`go run ./cmd/server -db-max-open 20 -db-max-idle 20`.
 
-SIS1 assumes 100 million daily users and 50 image views per user, or about
-5 billion views per day. It also assumes 230 million write API calls per day
-when upload creation and completion are counted separately. Views may be
-served by a CDN, and one API call can issue several SQL statements. These
-assumptions motivate a read-heavy scenario for the laptop lab. The lab's
-operation mix is an explicit design choice. [Workload specification](sis3/workload.json).
+### 4. Before/after benchmark with p95/p99 and explanation of every gain
 
-| Seed table | Verified rows | Distribution |
-|---|---:|---|
-| `users` | 20,000 | Valid owners and interaction authors |
-| `images` | 1,000,000 | 90% `READY`, 5% `PENDING`, 5% `DELETED`. One owner has 50,000 images |
-| `likes` | 3,000,000 | Unique image/user pairs |
-| `comments` | 1,000,000 | Valid image/author references |
-| `share_links` | 100,000 | Share tokens with expiry timestamps |
-| `idempotency` | 250,000 | Valid Protobuf replay records. 12,500 are expired at the seed cutoff |
-
-Images span 12 months, and most captions contain 80 characters with a small
-1,000-character sample. The synthetic read trace chooses 80% of its targets
-from a hot set containing 20% of the `READY` images. The seed records its
-timestamp anchor and runs `VACUUM (ANALYZE)` to refresh planner statistics.
-The inspection verifies row counts and counters. Tables and indexes occupy
-about 1.58 GiB. Object keys in the seed are metadata placeholders.
-[Measured dataset and sizes](sis3/results/baseline/inspection.json).
-
-| Profile | Purpose |
-|---|---|
-| `get` | `GetImage` by primary key as a control |
-| `owner-first` | Latest 20 `READY` images for the large owner |
-| `owner-deep` | 20 images after the 10,000th `READY` row for the same owner |
-| `mix` | 85% GET, 10% list, 3% new like, 1% create comment, 1% create image |
-| `like-insert` | New likes distributed across images, with matching counter updates |
-| `like-hot-duplicate` | Repeated like for one existing pair, exercising the row lock and duplicate check |
-| `expiry-candidates` | SQL lookup of the first 500 expired replay keys, ordered by expiry and key |
-| `like-probe` | SQL lookup of one known image/user pair for a future partitioning comparison |
-
-### Baseline Benchmark and Query Plans
+#### Benchmark method
 
 The baseline uses the initial primary, unique, and owner indexes and one
 application pool connection. The gRPC client and server are separate processes
@@ -254,40 +359,20 @@ for p99. **RPS** counts completed calls per second. The workers issue the next
 call after receiving a reply, so the load model is closed loop. These results
 describe this seeded workload on a laptop.
 
-The resulting `sis3/results/baseline/` contains:
+The [paired cursor runner](scripts/sis3-cursor.py) rebuilds the original
+server and plan tool from the saved source and compares the two predicates
+with the original indexes and a one-connection pool. The 24 trials each use
+10 seconds of warmup and 30 seconds of measurement.
 
-- `REPORT.txt` and `summary.csv`: medians of each run's p95/p99 and throughput,
-  not a percentile calculated by pooling different runs.
-- `raw.csv`, `operations.csv`, and `trials/*/result.json`: individual repetitions,
-  operation counts, failures, pool waits, sampled connection counts, and verified
-  table growth including warmup. Pool metrics are collected consistently in all runs.
-- `plans/*-query.json` and `plans/*.json`: exact SQL/parameters and PostgreSQL's
-  `EXPLAIN (ANALYZE, BUFFERS, SETTINGS, FORMAT JSON)` output.
-- `inspection.json`, `dataset.json`, and `experiment.json`: actual row counts,
-  constraints/index evidence, storage sizes, server settings, environment,
-  source hashes, timing controls and the completed trial matrix.
+The [follow-up runner](scripts/sis3-tune.py) starts from the same seed and
+tuple predicate. It changes the relevant index, table layout, pool cap, or
+routing for one experiment at a time. Index and partition trials use a pool
+cap of one. Each configuration runs three times with a 5-second warmup and
+a 12-second measurement. Its 72 trials completed 5,283,240 measured calls
+with zero errors and retries. Results are compared within each experiment
+using controls measured alongside the treatment.
 
-`EXPLAIN ANALYZE` executes the statement and records how PostgreSQL ran it.
-`Index Cond` shows what the index can use to narrow the scan. `Filter` and
-`Rows Removed by Filter` show rows examined and discarded after the scan found
-them. `BUFFERS` shows block accesses, including shared hits and reads. The gRPC
-latency also includes waiting for a Go pool connection, serialization, and
-the client/server round trip. [PostgreSQL EXPLAIN guide](https://www.postgresql.org/docs/18/using-explain.html).
-
-The server's hourly cleanup currently deletes all expired replay records in
-one SQL statement. Its plan executes within a transaction that rolls back on a
-disposable clone. The 500-key expiry candidate probe measures a bounded lookup
-for a possible future cleanup change. [Baseline cleanup plan](sis3/results/baseline/plans/expiry_delete_all.json).
-
-To understand the implementation, start with [workload.json](sis3/workload.json),
-then [dataset.go](internal/lab/dataset.go) and [seed.go](internal/lab/seed.go).
-[images.go](internal/query/images.go) shares the application's SQL with
-[evidence.go](internal/lab/evidence.go), which verifies data and captures plans.
-[dbbench](cmd/dbbench/main.go) defines requests, timing and nearest-rank
-percentiles; [the runner](scripts/sis3-baseline.py) controls clones and processes.
-This is a closed-loop laptop experiment: workers wait for replies, so it can
-hide queueing during stalls. Fixed warmup does not establish that all data is
-cached, and sampled connection peaks are not continuous maxima.
+#### Original baseline
 
 The completed baseline is in [REPORT.txt](sis3/results/baseline/REPORT.txt), with
 [individual repetitions](sis3/results/baseline/raw.csv) and
@@ -304,84 +389,90 @@ These gRPC results use **16 clients** and a **one-connection pool**.
 | Deep owner cursor | 607.8 | 73.599 | 112.624 |
 | Mixed workload | 2,689.2 | 18.277 | 27.104 |
 
-| Baseline plan | What PostgreSQL did | What the result motivates |
-|---|---|---|
-| [Image lookup](sis3/results/baseline/plans/image_lookup.json) | Primary-key index scan, one row | Keep as a control for query tuning |
-| [First owner page](sis3/results/baseline/plans/owner_large_first.json) | Owner index scan, two rows filtered before it found 21 | Measure any additional gain from a `READY` partial index |
-| [Deep cursor](sis3/results/baseline/plans/owner_deep_cursor.json) | Owner index scan, 11,111 rows filtered before it found 21 | Move the cursor boundary into the index condition |
-| [Expired-key candidates](sis3/results/baseline/plans/expiry_candidates.json) | Parallel sequential scan and sort, then a limit of 500 | Test whether an expiry/key index can walk the matches in order |
-| [Like-pair lookup](sis3/results/baseline/plans/like_pair_probe.json) | Index-only scan on `(image_id, user_id)` | Compare with the corresponding partition-local index after partitioning |
+At 64 workers, median average pool wait per request was 16.326 ms for GET
+and 102.557 ms for the deep cursor. The original cursor predicate held the
+pool's single connection while PostgreSQL scanned the earlier rows.
+[Baseline results CSV](sis3/results/baseline/summary.csv).
 
-The list fetches 21 rows to decide whether to return a next cursor with the
-20-item page. The expiry-candidate probe had a SQL-only p99 of 38.020 ms.
-At 64 clients, median average pool wait per request was 16.326 ms for GET and
-102.557 ms for the deep cursor. Pool wait is time spent waiting to borrow a
-connection. The latter number reflects how long earlier requests held the
-pool's single connection. [Baseline results CSV](sis3/results/baseline/summary.csv).
+#### Before/after results
 
-The measured source is archived in `sis3/results/baseline/source.tar.gz`, with
-file hashes in `source-snapshot.json`. Extract it into a separate directory to
-rebuild the baseline after the working project receives tuning changes.
+Times are in milliseconds. Each value is the median of three per-trial
+percentiles. SQL probes measure database calls through the Go driver. gRPC
+timing also includes network, serialization, and application work.
 
-### Cursor Predicate Experiment
+| Change and workload | Workers | p95 before → after (ms) | p99 before → after (ms) |
+|---|---:|---:|---:|
+| [Cursor predicate](sis3/results/cursor-predicate/REPORT.txt), deep list | 1 | 1.923 → 0.418 | 2.179 → 0.624 |
+| Cursor predicate, deep list | 16 | 76.821 → 12.723 | 119.122 → 19.346 |
+| Cursor predicate, deep list | 64 | 302.603 → 54.698 | 479.905 → 83.847 |
+| Cursor experiment, unchanged GET control | 16 | 11.548 → 11.706 | 17.570 → 17.877 |
+| [Expiry index](sis3/results/expiry-index/REPORT.txt), SQL lookup of 500 expired keys | 1 | 36.270 → 0.461 | 39.718 → 0.794 |
+| Expiry index, create image | 16 | 92.540 → 91.780 | 142.016 → 138.549 |
+| [READY partial index](sis3/results/ready-index/REPORT.txt), deep list | 16 | 12.887 → 12.771 | 20.016 → 19.788 |
+| READY partial index, complete upload | 16 | 51.954 → 54.952 | 78.485 → 81.408 |
+| [Hash partitioning](sis3/results/partition/REPORT.txt), like-pair SQL lookup | 1 | 0.265 → 0.281 | 0.347 → 0.354 |
+| Hash partitioning, like insert | 16 | 78.495 → 80.675 | 120.026 → 130.982 |
+| [Replica routing](sis3/results/replica-routing/REPORT.txt), deep list | 16 | 3.543 → 3.499 | 5.100 → 4.990 |
+| Replica routing, mixed workload | 16 | 5.211 → 4.899 | 7.854 → 7.534 |
+| [Pool cap 1 → 20](sis3/results/pool/REPORT.txt), mixed workload | 16 | 16.461 → 3.144 | 24.776 → 6.688 |
+| Pool cap 1 → 20, mixed workload | 64 | 64.718 → 9.226 | 100.383 → 13.241 |
 
-The first tuning change replaces the condition for a request that includes a
-cursor. [Shared list queries](internal/query/images.go).
+The cursor experiment reran the original query as its control. Its 16-worker
+before p99 is 119.122 ms, compared with 112.624 ms in the original baseline.
+[Per-pair cursor measurements](sis3/results/cursor-predicate/paired.csv).
 
-```sql
--- Before
-created_at < $2 OR (created_at = $2 AND image_id < $3)
--- After
-(created_at, image_id) < ($2, $3)
-```
+The pool sweep below shows the throughput and queueing tradeoff at 64 workers.
 
-PostgreSQL compares the timestamp first and compares IDs when timestamps tie.
-Both columns are `NOT NULL`, so the new predicate preserves the same exclusive
-cursor boundary and descending order. It lets the existing owner/time/ID B-tree
-start at the cursor. The API and cursor encoding stay compatible.
-[The equivalence test](internal/query/cursor_test.go) checks tied timestamps,
-boundary cases, owner/status filtering, and complete pagination.
+| Pool cap, 64 workers | Sampled peak open | RPS | p95 ms | p99 ms | Pool wait ms/request |
+|---|---:|---:|---:|---:|---:|
+| 1 | 1 | 2,932 | 64.718 | 100.383 | 21.405 |
+| 5 | 5 | 8,472 | 21.270 | 32.361 | 6.858 |
+| 20 | 20 | 17,013 | 9.226 | 13.241 | 2.377 |
+| 100 | 64 | 18,878 | 11.011 | 39.338 | 0.000 |
 
-[The paired runner](scripts/sis3-cursor.py) rebuilds the original server and
-EXPLAIN tool from the frozen source, then compares them with the current query.
-It verifies the single production change, keeps one identical load client,
-checks schema/index equality after each server starts, and uses fresh seed
-clones. Deep pagination runs at 1/16/64 clients, with unchanged GET at 16 clients
-as an environmental control. Three paired repetitions alternate execution order.
-The 24 trials each use a 10-second warmup and 30-second measurement. The paired
-results live in `sis3/results/cursor-predicate/`.
-Both variants use the original indexes and a pool size of one. See PostgreSQL's
-[row-comparison semantics](https://www.postgresql.org/docs/18/functions-comparisons.html#ROW-WISE-COMPARISON).
+#### Explanation of each measured result
 
-The 24 trials completed 1,684,794 measured calls with zero errors and zero
-retries. The table shows the median deep-page results across three repetitions.
-[Paired report](sis3/results/cursor-predicate/REPORT.txt) · [Comparison CSV](sis3/results/cursor-predicate/comparison.csv).
+- **Cursor predicate.** The tuple comparison moves the timestamp and ID into
+  `Index Cond`. The existing index seeks directly to the cursor and filters
+  three rows where the original plan filtered 11,111. At 16 workers,
+  throughput increased from 591 to 3,542 RPS, and the median paired p99
+  reduction was 83.2%. The unchanged GET control had similar latency.
+  [Cursor plan comparison](sis3/results/cursor-predicate/plan-comparison.json).
+- **Expiry index.** The index already orders the keys, so PostgreSQL can stop
+  after finding 500 without a table scan and sort. Lookup p99 dropped by 98%.
+  The hourly delete also has to change heap rows and maintain indexes. The
+  index adds 9.7 MiB, and the fixed 1,000-row replay insert probe produced
+  3,022 WAL records versus 2,011. API create latency varied across runs.
+  [Expiry results](sis3/results/expiry-index/REPORT.txt).
+- **READY partial index.** The tuple plan was already discarding only three
+  rows. Removing that check made little difference to list latency. The
+  added index uses 97.4 MiB. Completing an image now maintains both owner
+  indexes, and the 1,000-row transition generated 5,012 WAL records versus
+  4,012. Upload-completion p99 rose by 3.7%. The original owner index gives
+  the better storage and write tradeoff here. [READY results](sis3/results/ready-index/REPORT.txt).
+- **Partitioning.** The sampled lookup uses a 47.2 MiB child index. Total index
+  storage is 383.8 MiB across eight children versus 385.3 MiB originally.
+  Both layouts already find the pair with a primary-key lookup, so latency
+  stayed close. The write path still updates the image counter and like-insert
+  p99 rose by 9.1%. The migration held a table lock during the copy and swap,
+  which took 55.2 seconds outside the timed window. [Partition results](sis3/results/partition/REPORT.txt).
+- **Replica routing.** The standby served 539,743 lists including warmup. In
+  the mix, primary pool wait fell from 1.216 to 1.109 ms per request and
+  p99 fell by 4.1%. Deep-list latency was similar on the two servers.
+  The separate replay-pause check verified fallback and recovery.
+  [Replica results](sis3/results/replica-routing/REPORT.txt).
+- **Connection pooling.** At 64 workers, a cap of 20 reduced pool wait from
+  21.405 to 2.377 ms per request and cut p99 by 86.8%. At a cap of 100, the
+  64 workers opened at most 64 connections. Pool wait dropped to zero and
+  throughput rose, while p99 rebounded to 39.338 ms. Requests can still
+  queue after checkout. A cap of 20 gave the best measured tail latency.
+  [Pool results](sis3/results/pool/REPORT.txt).
 
-| Clients | Before p95 ms | After p95 ms | Before p99 ms | After p99 ms |
-|---|---:|---:|---:|---:|
-| 1 | 1.923 | 0.418 | 2.179 | 0.624 |
-| 16 | 76.821 | 12.723 | 119.122 | 19.346 |
-| 64 | 302.603 | 54.698 | 479.905 | 83.847 |
-
-At 16 clients, median throughput increased from 591 to 3,542 RPS (about 6×).
-The median paired p99 reduction was 83.2%. GET served as the control and had
-a 3.1% increase in median paired p99. The before column comes from fresh runs
-of the original query alongside its replacement. That is why its 16-client
-p99 is 119.122 ms here and 112.624 ms in the original baseline table.
-[Per-pair measurements](sis3/results/cursor-predicate/paired.csv).
-
-| Plan evidence | Original `OR` predicate | Row comparison |
-|---|---|---|
-| Index | `images_by_owner` | `images_by_owner` |
-| `Index Cond` | `owner_id` equality | `owner_id` equality and timestamp/ID cursor boundary |
-| Rows filtered | 11,111 | 3 |
-| Rows returned to the service | 21 | 21 |
-| Shared block accesses (hits + reads) | 11,326 | 28 |
-
-The old scan starts at the newest image for the owner and filters until it
-passes the cursor. The new scan seeks to the cursor boundary in the same
-B-tree. It still checks `status = 'READY'` on the rows it finds. Both plans
-produce the same page. [Plan comparison](sis3/results/cursor-predicate/plan-comparison.json).
+Each report includes the exact workload and resource settings. Use
+`summary.csv` for medians and `raw.csv` or `trials/` for individual runs.
+See `plans/` and `experiment.json` for the query evidence and experiment
+configuration. [Baseline artifacts](sis3/results/baseline) ·
+[Cursor artifacts](sis3/results/cursor-predicate).
 
 ### Inspect and Reproduce SIS3
 
@@ -392,6 +483,9 @@ starting a load test.
 cat sis3/results/baseline/REPORT.txt
 cat sis3/results/cursor-predicate/REPORT.txt
 cat sis3/results/cursor-predicate/plan-comparison.json
+cat sis3/results/pool/REPORT.txt
+cat sis3/results/partition/REPORT.txt
+cat sis3/results/replica-routing/REPORT.txt
 ```
 
 From `SIS2/`, start the database and create or verify the seed. The lab uses a
@@ -402,15 +496,24 @@ seed database before a benchmark so PostgreSQL can clone it.
 ```sh
 make postgres-up
 python3 scripts/sis3-baseline.py --phase seed --out .tools/sis3-seed
-python3 scripts/sis3-cursor.py --out sis3/results/cursor-rerun
 ```
 
-The cursor run takes about 16 minutes of warmup and measurement, plus cloning
-and checks. Choose a fresh `--out` path on each run. The original baseline run
-takes about 32 minutes plus overhead. To reproduce its original `OR` query,
-run from a separate directory extracted from the saved source archive. The
-command uses the default Compose project name `sis2` for the existing database.
-Substitute your project name if you set one when starting PostgreSQL.
+The cursor comparison uses its saved source snapshot and takes about 16
+minutes plus cloning and checks. The examples use the default Compose project
+name `sis2`. Substitute your project name if you set one at startup.
+
+```sh
+cursor_src=$(mktemp -d "$PWD/.tools/sis3-cursor.XXXXXX")
+tar -xzf sis3/results/cursor-predicate/source.tar.gz -C "$cursor_src"
+(
+  cd "$cursor_src"
+  mkdir -p .tools
+  COMPOSE_PROJECT_NAME=sis2 python3 scripts/sis3-cursor.py --out sis3/results/cursor-rerun
+)
+```
+
+The original baseline run takes about 32 minutes plus overhead. Extract its
+source archive to reproduce the original `OR` query.
 
 ```sh
 mkdir -p .tools
@@ -428,22 +531,57 @@ integration tests cover migration checksums, idempotency across two pools,
 counter updates, rollbacks, and cursor equivalence. [Baseline validation](sis3/results/baseline-validation.txt) ·
 [Cursor validation](sis3/results/cursor-predicate/validation.txt).
 
-### Remaining SIS3 Experiments
+#### Run the tuning stages
 
-- **Indexes.** Measure an index on `(expires_at, key)` for the expiry probe and a
-  partial owner index for `READY` rows. Compare plan shape, p95/p99, index size,
-  and write cost with the tuple predicate already in place.
-- **Pool sizing.** Sweep the Go connection limit and compare both tail latency
-  and pool wait time. The same database CPU and memory limits apply at each
-  setting. A larger pool can reduce queueing and increase database contention.
-- **Partitioning.** Use `image_id` for hash partitioning of `likes` so the
-  `(image_id, user_id)` key still enforces uniqueness. Check whether PostgreSQL
-  prunes unrelated partitions and measure lookup and insert cost. This splits
-  a table within PostgreSQL, independently of the network partitions in CAP.
-- **Replica reads.** Route writes, replays, and fresh reads through the primary.
-  Test an asynchronous replica for lists that tolerate lag, including a write
-  followed by a read before and after replay catches up. Record the replica's
-  resource limits alongside any latency change.
+The runner applies the schema scripts to disposable copies of the seed. The
+standby has its own data volume. Run the stages in sequence. This order measures
+replica routing before the standby is stopped for the single-primary trials.
+
+```sh
+mkdir -p .tools
+run_dir=$(mktemp -d "$PWD/.tools/sis3-tuning.XXXXXX")
+make sis3-replica-up
+python3 scripts/sis3-replica-check.py --out "$run_dir/replica-check"
+python3 scripts/sis3-tune.py replica --out "$run_dir/replica-routing"
+make sis3-replica-stop
+for stage in expiry-index ready-index pool partition; do
+  python3 scripts/sis3-tune.py "$stage" --out "$run_dir/$stage"
+done
+```
+
+The shorthand `make sis3-tune STAGE=pool` uses the default result directory
+under `sis3/results/`. Use a fresh `--out` path when the directory already
+holds a result. Enable replica reads for the demo API by starting the standby
+and passing its URL.
+
+```sh
+REPLICA_DATABASE_URL='postgres://sis3:sis3_local_password@127.0.0.1:15433/sis3?sslmode=disable' make run-server
+```
+
+If the standby was offline long enough for the primary to recycle the WAL it
+needs, the standby log says its requested segment was removed. Reseed it from
+the primary. This archives the previous data directory in the standby volume
+and takes a fresh base backup.
+
+```sh
+sh scripts/sis3-replica-up.sh --reseed
+```
+
+For direct Go commands, export the local demo URLs.
+
+```sh
+export DATABASE_URL='postgres://sis3:sis3_local_password@127.0.0.1:15432/sis3?sslmode=disable'
+export SIS3_TEST_DATABASE_URL="$DATABASE_URL"
+go run ./cmd/migrate                 # safe to repeat; startup also applies pending files
+go test -race -count=1 ./...         # includes PostgreSQL integration tests
+go run ./cmd/server -db-max-open 1 -db-max-idle 1
+```
+
+`make check` uses the local test URL by default. Bare `go test` without
+`SIS3_TEST_DATABASE_URL` skips database integration tests explicitly; setting an
+unreachable URL fails them. Each test creates and drops its own random schema,
+so it never resets the application's tables. The test user needs schema creation
+permissions. Optional real MinIO tests additionally need `SIS2_TEST_MINIO_ENDPOINT`.
 
 ## Implemented scope and SIS #1 mapping
 
@@ -453,7 +591,9 @@ flowchart LR
     R[REST client] -->|HTTP1.1 / JSON| B[REST adapter]
     A --> S[Shared metadata service]
     B --> S
-    S --> D[(PostgreSQL: metadata + idempotency)]
+    S -->|Writes and fresh reads| D[(PostgreSQL primary)]
+    D -.->|Asynchronous WAL| P[(Optional PostgreSQL standby)]
+    S -.->|Lists when replica routing is enabled| P
     U[Multipart upload client] --> H[REST upload handler]
     H --> S
     H --> M[(MinIO / S3 API)]
@@ -464,7 +604,7 @@ flowchart LR
 |---|---|---|
 | Image metadata service | Create, complete upload, get, update caption, soft delete, cursor list | Reduced image model; no tags or variants |
 | Interaction service | Users, comments, likes, share tokens and counters | Same process/database for a small project |
-| DynamoDB / Cassandra | Real PostgreSQL transactions and persistent rows | One primary; one pooled connection in the baseline |
+| DynamoDB / Cassandra | PostgreSQL transactions and persistent rows | Primary with optional read standby, one pooled connection in the baseline |
 | S3 | Real MinIO object upload and presigned GET URL | One local MinIO instance, no production durability claim |
 | Async image worker | Synchronous `PENDING -> READY` completion | Resizing, verification of supplied object keys, `PROCESSING` and `FAILED` are mocked/omitted |
 | API gateway, CDN, Redis, auth | Omitted | No caching, access control, or geographic distribution |

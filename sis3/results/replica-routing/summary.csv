@@ -1,0 +1,5 @@
+variant,workload,layer,concurrency,configured_pool,runs,requests,errors,rps,p50_ms,p95_ms,p99_ms,pool_wait_count,pool_wait_ms_per_request,sampled_peak_open,sampled_peak_in_use
+primary,owner-deep,grpc,16,5,3,352823,0,9744.508353451089,1.357458,3.542709,5.09975,116971,1.0166627805276296,5,5
+replica,owner-deep,grpc,16,5,3,349635,0,9874.731288796007,1.344375,3.498875,4.990334,0,0.0,1,0
+primary,mix,grpc,16,5,3,299420,0,8327.247335967348,1.357458,5.210833,7.854333,99959,1.216471689058061,5,5
+replica,mix,grpc,16,5,3,303401,0,8455.12541117948,1.339834,4.898583,7.534417,90964,1.1088901206064308,5,5

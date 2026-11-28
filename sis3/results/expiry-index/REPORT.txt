@@ -1,0 +1,60 @@
+SIS3 EXPIRY-INDEX EXPERIMENT
+
+Trials 12, measured requests 145,193, errors 0, retries 0, pool sampling failures 0.
+Warmup 5s, measurement 12s, repetitions per variant and configuration 3.
+Each trial uses a fresh database clone and the shared seed manifest. Variants alternate order by repetition.
+Latency percentiles are medians of per-trial nearest-rank percentiles. RPS counts completed requests per second.
+Workers wait for replies, so this closed-loop workload can underrepresent stalls at a fixed arrival rate.
+The layer column distinguishes direct SQL probes from full gRPC requests.
+Pool wait ms/request divides cumulative wait time by the request count. Peak connections are sampled.
+postgres container limit 2 CPUs and 2 GiB memory.
+
+MEDIAN RESULTS
+Variant    Workload            Layer  C    p95 ms    p99 ms        RPS  Wait ms/req  Wait count  Peak open Errors
+before     expiry-candidates   sql   1    36.270    39.718       82.7        0.000         0.0          1      0
+after      expiry-candidates   sql   1     0.461     0.794     2980.1        0.000         0.0          1      0
+before     create              grpc 16    92.540   142.016      483.3       30.911     5,814.0          1      0
+after      create              grpc 16    91.780   138.549      500.8       29.830     6,024.0          1      0
+
+CHANGE VS BEFORE FROM CONFIGURATION MEDIANS
+Negative latency change means faster. The RPS ratio is variant RPS divided by control RPS.
+  after expiry-candidates C1: p95 -98.7%, p99 -98.0%, RPS 36.05x.
+  after create C16: p95 -0.8%, p99 -2.4%, RPS 1.04x.
+
+REPRESENTATIVE QUERY PLANS AND STORAGE
+EXPLAIN execution is database-side. Full plans and bound parameters are in each variant's plans directory.
+Treatment setup using sis3/sql/expiry-index.sql took 0.231 seconds outside the timed trials.
+before
+  expiry_candidates: Limit → Gather Merge → Sort → Seq Scan. Indexes none. Relations idempotency.
+    Output rows 500, approximately 237501 rows filtered, 92/10,324 shared hit/read blocks. Execution 12.215 ms.
+  expiry_delete_all: ModifyTable → Seq Scan. Indexes none. Relations idempotency.
+    Output rows 0, approximately 237500 rows filtered, 22,942/10,183 shared hit/read blocks. Execution 68.140 ms.
+  write-plan: ModifyTable → Nested Loop → Function Scan → Index Scan. Indexes idempotency_pkey. Relations idempotency.
+    Output rows 0, approximately 0 rows filtered, 6,625/711 shared hit/read blocks. Execution 16.112 ms.
+    Index condition (key = ('seed-key-'::text || (seed.n)::text)).
+    Write input rows 1000. WAL 489,817 bytes, 2,011 records and 5 full-page images.
+  idempotency storage including children: 84,631,552 heap bytes, 13,500,416 index bytes.
+    idempotency_pkey: 13,500,416 bytes.
+after
+  expiry_candidates: Limit → Index Only Scan. Indexes idempotency_by_expiry. Relations idempotency.
+    Output rows 500, approximately 0 rows filtered, 0/6 shared hit/read blocks. Execution 0.475 ms.
+    Index condition (expires_at <= '2026-11-27 21:47:00.524119+00'::timestamp with time zone).
+    Heap fetches 0.
+  expiry_delete_all: ModifyTable → Bitmap Heap Scan → Bitmap Index Scan. Indexes idempotency_by_expiry. Relations idempotency.
+    Output rows 0, approximately 0 rows filtered, 22,806/10,360 shared hit/read blocks. Execution 63.038 ms.
+    Index condition (expires_at <= '2026-11-27 21:47:00.524119+00'::timestamp with time zone).
+  write-plan: ModifyTable → Nested Loop → Function Scan → Index Scan. Indexes idempotency_pkey. Relations idempotency.
+    Output rows 0, approximately 0 rows filtered, 9,113/736 shared hit/read blocks. Execution 30.687 ms.
+    Index condition (key = ('seed-key-'::text || (seed.n)::text)).
+    Write input rows 1000. WAL 643,250 bytes, 3,022 records and 10 full-page images.
+  idempotency storage including children: 84,631,552 heap bytes, 23,674,880 index bytes.
+    idempotency_by_expiry: 10,174,464 bytes.
+    idempotency_pkey: 13,500,416 bytes.
+Rolled-back diagnostic writes still generate WAL. Full-page images depend on page state and checkpoints.
+
+INTERPRETATION
+The key starts with expires_at and orders matching rows by expiry and key. Inspect the candidate plan for a sorted index scan versus heap scan and sort.
+The separate DELETE plan exercises the current whole-expiry prune statement and rolls back. The capped candidate probe does not delete data.
+Every replay insert maintains the added index. The create workload includes the rest of the service transaction and its commit.
+
+See raw.csv for every repetition, summary.csv for medians, comparison.csv for changes, and trials/ for complete records.

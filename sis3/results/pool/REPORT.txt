@@ -1,0 +1,36 @@
+SIS3 POOL EXPERIMENT
+
+Trials 24, measured requests 3,135,705, errors 0, retries 0, pool sampling failures 0.
+Warmup 5s, measurement 12s, repetitions per variant and configuration 3.
+Each trial uses a fresh database clone and the shared seed manifest. Variants alternate order by repetition.
+Latency percentiles are medians of per-trial nearest-rank percentiles. RPS counts completed requests per second.
+Workers wait for replies, so this closed-loop workload can underrepresent stalls at a fixed arrival rate.
+The layer column distinguishes direct SQL probes from full gRPC requests.
+Pool wait ms/request divides cumulative wait time by the request count. Peak connections are sampled.
+postgres container limit 2 CPUs and 2 GiB memory.
+
+MEDIAN RESULTS
+Variant    Workload            Layer  C    p95 ms    p99 ms        RPS  Wait ms/req  Wait count  Peak open Errors
+pool-1     mix                 grpc 16    16.461    24.776     2918.0        5.079    35,030.0          1      0
+pool-5     mix                 grpc 16     5.021     7.496     8488.0        1.191   101,901.0          5      0
+pool-20    mix                 grpc 16     3.144     6.688    14228.1        0.000         0.0         16      0
+pool-100   mix                 grpc 16     3.531     6.691    14147.9        0.000         0.0         16      0
+pool-1     mix                 grpc 64    64.718   100.383     2931.6       21.405    35,255.0          1      0
+pool-5     mix                 grpc 64    21.270    32.361     8472.3        6.858   101,733.0          5      0
+pool-20    mix                 grpc 64     9.226    13.241    17013.2        2.377   204,611.0         20      0
+pool-100   mix                 grpc 64    11.011    39.338    18877.6        0.000         0.0         64      0
+
+CHANGE VS POOL-1 FROM CONFIGURATION MEDIANS
+Negative latency change means faster. The RPS ratio is variant RPS divided by control RPS.
+  pool-5 mix C16: p95 -69.5%, p99 -69.7%, RPS 2.91x.
+  pool-20 mix C16: p95 -80.9%, p99 -73.0%, RPS 4.88x.
+  pool-100 mix C16: p95 -78.5%, p99 -73.0%, RPS 4.85x.
+  pool-5 mix C64: p95 -67.1%, p99 -67.8%, RPS 2.89x.
+  pool-20 mix C64: p95 -85.7%, p99 -86.8%, RPS 5.80x.
+  pool-100 mix C64: p95 -83.0%, p99 -60.8%, RPS 6.44x.
+
+INTERPRETATION
+The database uses the same CPU and memory limit at each pool cap. Compare tail latency, throughput, sampled peak connections, and wait per request together.
+There are at most 64 clients. A pool limit of 100 is a ceiling and the sampled peak reports how many connections were actually opened.
+
+See raw.csv for every repetition, summary.csv for medians, comparison.csv for changes, and trials/ for complete records.

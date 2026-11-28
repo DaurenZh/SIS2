@@ -1,0 +1,5 @@
+2026/11/28 13:36:50 list reads may use a PostgreSQL replica
+2026/11/28 13:36:50 object storage: local directory /Users/dauren/BackendHighLoaded/SIS2/sis3/results/replica-routing/trials/r2-mix-c16-replica/objects
+2026/11/28 13:36:50 Prometheus metrics 127.0.0.1:19095/metrics
+2026/11/28 13:36:50 gRPC 127.0.0.1:19090 (Protobuf)
+2026/11/28 13:36:50 REST 127.0.0.1:18080 (JSON)

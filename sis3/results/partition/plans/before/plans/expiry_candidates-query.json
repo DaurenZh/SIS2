@@ -1,0 +1,8 @@
+{
+  "note": "Representative EXPLAIN invocation; cached generic application plans may differ.",
+  "parameters": [
+    "2026-11-27T21:47:00.524119Z"
+  ],
+  "sql": "SELECT key,expires_at FROM idempotency WHERE expires_at\u003c=$1 ORDER BY expires_at,key LIMIT 500",
+  "write_rolled_back": false
+}

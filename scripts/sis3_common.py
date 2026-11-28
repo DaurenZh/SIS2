@@ -22,6 +22,7 @@ def lab_environment(database):
     env["DATABASE_URL"] = env["SIS3_DATABASE_URL"]
     env["GOMAXPROCS"] = "2"
     env.pop("MINIO_ENDPOINT", None)
+    env.pop("REPLICA_DATABASE_URL", None)
     return env
 
 
@@ -71,7 +72,7 @@ def stop_server(process, log):
         log.close()
 
 
-def verify_growth(record):
+def verify_growth(record, pool=1):
     counts = {}
     for phase in (record["warmup_operations"], record["operations"]):
         for operation, summary in phase.items():
@@ -83,10 +84,12 @@ def verify_growth(record):
         "share_links": 0,
         "idempotency": counts.get("CreateImage", 0) + counts.get("CreateComment", 0),
     }
+    if record["workload"] == "complete":
+        expected["ready_images"] = counts.get("CompleteUpload", 0)
     if record["row_growth_including_warmup"] != expected:
         raise RuntimeError(f"unexpected write growth: {record['row_growth_including_warmup']} vs {expected}")
-    if record["pool_before"]["limit"] != 1 or record["pool_after"]["limit"] != 1:
-        raise RuntimeError("baseline must use a one-connection pool")
+    if record["pool_before"]["limit"] != pool or record["pool_after"]["limit"] != pool:
+        raise RuntimeError(f"expected pool limit {pool}")
     if record["retries"] != 0 or record["attempts"] != record["summary"]["requests"]:
         raise RuntimeError("a baseline operation retried")
     record["row_growth_verified"] = True

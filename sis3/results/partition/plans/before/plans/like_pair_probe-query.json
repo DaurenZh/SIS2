@@ -1,0 +1,9 @@
+{
+  "note": "Representative EXPLAIN invocation; cached generic application plans may differ.",
+  "parameters": [
+    "img-9a9ef82b37b49bf44032d2826f9ef9fb",
+    "usr-ae89818d003879a61ad4e684b8e57882"
+  ],
+  "sql": "SELECT 1 FROM likes WHERE image_id=$1 AND user_id=$2",
+  "write_rolled_back": false
+}

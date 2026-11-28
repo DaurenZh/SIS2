@@ -1,0 +1,62 @@
+SIS3 READY-INDEX EXPERIMENT
+
+Trials 12, measured requests 313,149, errors 0, retries 0, pool sampling failures 0.
+Warmup 5s, measurement 12s, repetitions per variant and configuration 3.
+Each trial uses a fresh database clone and the shared seed manifest. Variants alternate order by repetition.
+Latency percentiles are medians of per-trial nearest-rank percentiles. RPS counts completed requests per second.
+Workers wait for replies, so this closed-loop workload can underrepresent stalls at a fixed arrival rate.
+The layer column distinguishes direct SQL probes from full gRPC requests.
+Pool wait ms/request divides cumulative wait time by the request count. Peak connections are sampled.
+postgres container limit 2 CPUs and 2 GiB memory.
+
+MEDIAN RESULTS
+Variant    Workload            Layer  C    p95 ms    p99 ms        RPS  Wait ms/req  Wait count  Peak open Errors
+before     owner-deep          grpc 16    12.887    20.016     3496.2        4.228    41,973.0          1      0
+after      owner-deep          grpc 16    12.771    19.788     3536.0        4.181    42,446.0          1      0
+before     complete            grpc 16    51.954    78.485      881.2       16.922    10,589.0          1      0
+after      complete            grpc 16    54.952    81.408      819.1       18.208     9,843.0          1      0
+
+CHANGE VS BEFORE FROM CONFIGURATION MEDIANS
+Negative latency change means faster. The RPS ratio is variant RPS divided by control RPS.
+  after owner-deep C16: p95 -0.9%, p99 -1.1%, RPS 1.01x.
+  after complete C16: p95 +5.8%, p99 +3.7%, RPS 0.93x.
+
+REPRESENTATIVE QUERY PLANS AND STORAGE
+EXPLAIN execution is database-side. Full plans and bound parameters are in each variant's plans directory.
+Treatment setup using sis3/sql/ready-index.sql took 0.779 seconds outside the timed trials.
+before
+  owner_large_first: Limit → Index Scan. Indexes images_by_owner. Relations images.
+    Output rows 21, approximately 2 rows filtered, 27/0 shared hit/read blocks. Execution 0.032 ms.
+    Index condition (owner_id = 'usr-cc1363c4271113ee30981c14bc65ce1a'::text).
+  owner_deep_cursor: Limit → Index Scan. Indexes images_by_owner. Relations images.
+    Output rows 21, approximately 3 rows filtered, 27/1 shared hit/read blocks. Execution 0.058 ms.
+    Index condition ((owner_id = 'usr-cc1363c4271113ee30981c14bc65ce1a'::text) AND (ROW(created_at, image_id) < ROW('2026-09-10 14:21:06.524119+00'::timestamp with time zone, 'img-a272d03d940d62088de126772a4d78f7'::text))).
+  write-plan: ModifyTable → Nested Loop → Function Scan → Index Scan. Indexes images_pkey. Relations images.
+    Output rows 0, approximately 0 rows filtered, 14,597/2,197 shared hit/read blocks. Execution 56.305 ms.
+    Index condition (image_id = ('img-'::text || md5(('sis3-image-'::text || (seed.n)::text)))).
+    Write input rows 1000. WAL 15,316,598 bytes, 4,012 records and 2,252 full-page images.
+  images storage including children: 274,948,096 heap bytes, 228,450,304 index bytes.
+    images_by_owner: 151,855,104 bytes.
+    images_pkey: 76,595,200 bytes.
+after
+  owner_large_first: Limit → Index Scan. Indexes images_ready_by_owner. Relations images.
+    Output rows 21, approximately 0 rows filtered, 15/11 shared hit/read blocks. Execution 1.726 ms.
+    Index condition (owner_id = 'usr-cc1363c4271113ee30981c14bc65ce1a'::text).
+  owner_deep_cursor: Limit → Index Scan. Indexes images_ready_by_owner. Relations images.
+    Output rows 21, approximately 0 rows filtered, 12/14 shared hit/read blocks. Execution 1.442 ms.
+    Index condition ((owner_id = 'usr-cc1363c4271113ee30981c14bc65ce1a'::text) AND (ROW(created_at, image_id) < ROW('2026-09-10 14:21:06.524119+00'::timestamp with time zone, 'img-a272d03d940d62088de126772a4d78f7'::text))).
+  write-plan: ModifyTable → Nested Loop → Function Scan → Index Scan. Indexes images_pkey. Relations images.
+    Output rows 0, approximately 0 rows filtered, 18,077/2,717 shared hit/read blocks. Execution 156.825 ms.
+    Index condition (image_id = ('img-'::text || md5(('sis3-image-'::text || (seed.n)::text)))).
+    Write input rows 1000. WAL 19,024,327 bytes, 5,012 records and 2,733 full-page images.
+  images storage including children: 274,948,096 heap bytes, 330,547,200 index bytes.
+    images_by_owner: 151,855,104 bytes.
+    images_pkey: 76,595,200 bytes.
+    images_ready_by_owner: 102,096,896 bytes.
+Rolled-back diagnostic writes still generate WAL. Full-page images depend on page state and checkpoints.
+
+INTERPRETATION
+The partial index contains READY rows. The existing full owner index is present in both variants, and the cursor already uses tuple comparison.
+Completing a unique PENDING image moves it into the partial index. The complete workload measures that transition through the service.
+
+See raw.csv for every repetition, summary.csv for medians, comparison.csv for changes, and trials/ for complete records.

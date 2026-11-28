@@ -1,0 +1,4 @@
+2026/11/28 13:40:01 object storage: local directory /Users/dauren/BackendHighLoaded/SIS2/sis3/results/expiry-index/trials/r1-create-c16-after/objects
+2026/11/28 13:40:01 Prometheus metrics 127.0.0.1:19095/metrics
+2026/11/28 13:40:01 gRPC 127.0.0.1:19090 (Protobuf)
+2026/11/28 13:40:01 REST 127.0.0.1:18080 (JSON)

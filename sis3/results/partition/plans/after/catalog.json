@@ -1,0 +1,240 @@
+{
+  "indexes": [
+    {
+      "name": "comments_pkey",
+      "definition": "CREATE UNIQUE INDEX comments_pkey ON public.comments USING btree (comment_id)",
+      "bytes": 76914688
+    },
+    {
+      "name": "idempotency_pkey",
+      "definition": "CREATE UNIQUE INDEX idempotency_pkey ON public.idempotency USING btree (key)",
+      "bytes": 13500416
+    },
+    {
+      "name": "images_by_owner",
+      "definition": "CREATE INDEX images_by_owner ON public.images USING btree (owner_id, created_at DESC, image_id DESC)",
+      "bytes": 151855104
+    },
+    {
+      "name": "images_pkey",
+      "definition": "CREATE UNIQUE INDEX images_pkey ON public.images USING btree (image_id)",
+      "bytes": 76595200
+    },
+    {
+      "name": "lab_dataset_pkey",
+      "definition": "CREATE UNIQUE INDEX lab_dataset_pkey ON public.lab_dataset USING btree (singleton)",
+      "bytes": 16384
+    },
+    {
+      "name": "likes_p0_pkey",
+      "definition": "CREATE UNIQUE INDEX likes_p0_pkey ON public.likes_p0 USING btree (image_id, user_id)",
+      "bytes": 49496064
+    },
+    {
+      "name": "likes_p1_pkey",
+      "definition": "CREATE UNIQUE INDEX likes_p1_pkey ON public.likes_p1 USING btree (image_id, user_id)",
+      "bytes": 50782208
+    },
+    {
+      "name": "likes_p2_pkey",
+      "definition": "CREATE UNIQUE INDEX likes_p2_pkey ON public.likes_p2 USING btree (image_id, user_id)",
+      "bytes": 49512448
+    },
+    {
+      "name": "likes_p3_pkey",
+      "definition": "CREATE UNIQUE INDEX likes_p3_pkey ON public.likes_p3 USING btree (image_id, user_id)",
+      "bytes": 50511872
+    },
+    {
+      "name": "likes_p4_pkey",
+      "definition": "CREATE UNIQUE INDEX likes_p4_pkey ON public.likes_p4 USING btree (image_id, user_id)",
+      "bytes": 50823168
+    },
+    {
+      "name": "likes_p5_pkey",
+      "definition": "CREATE UNIQUE INDEX likes_p5_pkey ON public.likes_p5 USING btree (image_id, user_id)",
+      "bytes": 50192384
+    },
+    {
+      "name": "likes_p6_pkey",
+      "definition": "CREATE UNIQUE INDEX likes_p6_pkey ON public.likes_p6 USING btree (image_id, user_id)",
+      "bytes": 50495488
+    },
+    {
+      "name": "likes_p7_pkey",
+      "definition": "CREATE UNIQUE INDEX likes_p7_pkey ON public.likes_p7 USING btree (image_id, user_id)",
+      "bytes": 50651136
+    },
+    {
+      "name": "likes_pkey",
+      "definition": "CREATE UNIQUE INDEX likes_pkey ON ONLY public.likes USING btree (image_id, user_id)",
+      "bytes": 0
+    },
+    {
+      "name": "schema_migrations_pkey",
+      "definition": "CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)",
+      "bytes": 16384
+    },
+    {
+      "name": "share_links_pkey",
+      "definition": "CREATE UNIQUE INDEX share_links_pkey ON public.share_links USING btree (token)",
+      "bytes": 7987200
+    },
+    {
+      "name": "users_pkey",
+      "definition": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (user_id)",
+      "bytes": 1548288
+    },
+    {
+      "name": "users_username_key",
+      "definition": "CREATE UNIQUE INDEX users_username_key ON public.users USING btree (username)",
+      "bytes": 1073152
+    }
+  ],
+  "relations": [
+    {
+      "name": "comments",
+      "kind": "r",
+      "heap_bytes": 234160128,
+      "index_bytes": 76914688
+    },
+    {
+      "name": "idempotency",
+      "kind": "r",
+      "heap_bytes": 84631552,
+      "index_bytes": 13500416
+    },
+    {
+      "name": "images",
+      "kind": "r",
+      "heap_bytes": 274948096,
+      "index_bytes": 228450304
+    },
+    {
+      "name": "lab_dataset",
+      "kind": "r",
+      "heap_bytes": 49152,
+      "index_bytes": 16384
+    },
+    {
+      "name": "likes",
+      "kind": "p",
+      "heap_bytes": 0,
+      "index_bytes": 0
+    },
+    {
+      "name": "likes_p0",
+      "kind": "r",
+      "heap_bytes": 43761664,
+      "index_bytes": 49496064
+    },
+    {
+      "name": "likes_p1",
+      "kind": "r",
+      "heap_bytes": 43982848,
+      "index_bytes": 50782208
+    },
+    {
+      "name": "likes_p2",
+      "kind": "r",
+      "heap_bytes": 43900928,
+      "index_bytes": 49512448
+    },
+    {
+      "name": "likes_p3",
+      "kind": "r",
+      "heap_bytes": 44023808,
+      "index_bytes": 50511872
+    },
+    {
+      "name": "likes_p4",
+      "kind": "r",
+      "heap_bytes": 43999232,
+      "index_bytes": 50823168
+    },
+    {
+      "name": "likes_p5",
+      "kind": "r",
+      "heap_bytes": 43909120,
+      "index_bytes": 50192384
+    },
+    {
+      "name": "likes_p6",
+      "kind": "r",
+      "heap_bytes": 44023808,
+      "index_bytes": 50495488
+    },
+    {
+      "name": "likes_p7",
+      "kind": "r",
+      "heap_bytes": 43909120,
+      "index_bytes": 50651136
+    },
+    {
+      "name": "schema_migrations",
+      "kind": "r",
+      "heap_bytes": 49152,
+      "index_bytes": 16384
+    },
+    {
+      "name": "share_links",
+      "kind": "r",
+      "heap_bytes": 15802368,
+      "index_bytes": 7987200
+    },
+    {
+      "name": "users",
+      "kind": "r",
+      "heap_bytes": 1908736,
+      "index_bytes": 2621440
+    }
+  ],
+  "migrations": [
+    [
+      "001_baseline.sql",
+      "4f983d4f5502a40f56230c54d848938d7f36c8724dc7862924a5cb8e53ddbbb1"
+    ]
+  ],
+  "partitions": [
+    {
+      "name": "likes_p0",
+      "bound": "FOR VALUES WITH (modulus 8, remainder 0)",
+      "estimated_rows": 373520
+    },
+    {
+      "name": "likes_p1",
+      "bound": "FOR VALUES WITH (modulus 8, remainder 1)",
+      "estimated_rows": 375368
+    },
+    {
+      "name": "likes_p2",
+      "bound": "FOR VALUES WITH (modulus 8, remainder 2)",
+      "estimated_rows": 374655
+    },
+    {
+      "name": "likes_p3",
+      "bound": "FOR VALUES WITH (modulus 8, remainder 3)",
+      "estimated_rows": 375753
+    },
+    {
+      "name": "likes_p4",
+      "bound": "FOR VALUES WITH (modulus 8, remainder 4)",
+      "estimated_rows": 375500
+    },
+    {
+      "name": "likes_p5",
+      "bound": "FOR VALUES WITH (modulus 8, remainder 5)",
+      "estimated_rows": 374721
+    },
+    {
+      "name": "likes_p6",
+      "bound": "FOR VALUES WITH (modulus 8, remainder 6)",
+      "estimated_rows": 375736
+    },
+    {
+      "name": "likes_p7",
+      "bound": "FOR VALUES WITH (modulus 8, remainder 7)",
+      "estimated_rows": 374747
+    }
+  ]
+}

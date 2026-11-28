@@ -1,0 +1,3 @@
+control,variant,workload,layer,concurrency,control_p95_ms,variant_p95_ms,control_p99_ms,variant_p99_ms,control_rps,variant_rps,control_pool_wait_ms_per_request,variant_pool_wait_ms_per_request,p95_change_percent,p99_change_percent,rps_ratio
+before,after,like-probe,sql,1,0.265375,0.281083,0.347417,0.354208,4946.680948353379,4575.289481934889,0.0,0.0,5.919170984455957,1.9547114850453573,0.9249210793467252
+before,after,like-insert,grpc,16,78.495042,80.675375,120.026417,130.982292,582.363435124968,557.4344214579876,25.635205469236258,26.78039621977039,2.7776697030113207,9.127886405206942,0.9571933741656858
