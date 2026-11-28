@@ -77,7 +77,7 @@ the gRPC transport fixed and uses a separate control for each database change.
 3. [Apply partitioning, read replicas, and connection pooling](#3-apply-partitioning-read-replicas-and-connection-pooling)
 4. [Before/after benchmark with p95/p99 and explanation of every gain](#4-beforeafter-benchmark-with-p95p99-and-explanation-of-every-gain)
 
-[Inspect and reproduce SIS3](#inspect-and-reproduce-sis3)
+[SIS3 conclusion](#sis3-conclusion) · [Inspect and reproduce SIS3](#inspect-and-reproduce-sis3)
 
 ### 1. Design the schema and indexes for the workload
 
@@ -473,6 +473,33 @@ Each report includes the exact workload and resource settings. Use
 See `plans/` and `experiment.json` for the query evidence and experiment
 configuration. [Baseline artifacts](sis3/results/baseline) ·
 [Cursor artifacts](sis3/results/cursor-predicate).
+
+### SIS3 Conclusion
+
+The PostgreSQL schema supports the measured metadata workload with foreign keys,
+unique keys, and indexes for point lookups and owner lists. The two largest
+improvements in the gRPC experiments came from changing the cursor predicate
+and increasing the connection pool cap. At 16 workers, deep-list p99 fell
+from **119.122 to 19.346 ms** because PostgreSQL could seek directly to the
+cursor in the existing index. In the mixed workload at 64 workers, increasing
+the pool cap from 1 to 20 reduced p99 from **100.383 to 13.241 ms** and
+substantially reduced connection wait. [Cursor report](sis3/results/cursor-predicate/REPORT.txt) ·
+[Pool report](sis3/results/pool/REPORT.txt).
+
+The expiry index cut p99 for selecting 500 expired keys from **39.718 to
+0.794 ms**, with additional WAL on inserts. The partial `READY` index gave
+little list benefit and slowed upload completion. Hash partitioning pruned
+seven of eight partitions in the lookup plan, while like-insert p99 rose
+by 9.1%. Those results favor the original owner index and likes layout for
+the tested workloads. [Expiry report](sis3/results/expiry-index/REPORT.txt) ·
+[READY report](sis3/results/ready-index/REPORT.txt) · [Partition report](sis3/results/partition/REPORT.txt).
+
+Replica routing reduced mixed-workload p99 from **7.854 to 7.534 ms** and moved
+eligible lists off the primary. The replay-pause test verified fallback to the
+primary and a return to standby reads after catch-up. Use the standby for lists
+that tolerate lag and the primary for writes and fresh reads. Each timing
+compares a change with its own control on the lab workload. [Replica report](sis3/results/replica-routing/REPORT.txt) ·
+[Replay-pause validation](sis3/results/replica/post-reseed/validation.json).
 
 ### Inspect and Reproduce SIS3
 
