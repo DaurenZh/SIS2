@@ -1,13 +1,15 @@
-# Image hosting — SIS #2 protocols and SIS #3 database tuning
+# Image hosting — SIS #2 protocols, SIS #3 database tuning, and SIS #4 resilience
 
 This image hosting service implements part of the SIS1 design in Go, which was
 approved in place of Java. SIS2 compares **gRPC/Protobuf over HTTP/2** with
 **REST/JSON over HTTP/1.1** using the same business logic, timeout and retry
 policy. SIS3 moves the metadata to PostgreSQL and measures database changes
 with gRPC held constant. The saved SIS2 measurements use the earlier SQLite
-implementation.
+implementation. SIS4 extends the PostgreSQL service with shared Redis caching,
+Kafka-backed processing, and Kubernetes autoscaling.
 
-[Run and test](#run-and-test) · [SIS3 database tuning](#sis3-database-tuning) ·
+[Run and test](#run-and-test) · [SIS4 scale-out and resilience](#sis4-scale-out-and-resilience) ·
+[SIS3 database tuning](#sis3-database-tuning) ·
 [SIS2 protocol implementation](#sis2-protocol-implementation) ·
 [Image hosting architecture](#implemented-scope-and-sis-1-mapping)
 
@@ -66,6 +68,141 @@ It uploads a PNG, repeats the upload with the same key, rejects a conflicting
 caption, and checks downloaded bytes through a presigned URL. Without the env
 variable the MinIO subtest is skipped; the local storage subtest still runs
 when the PostgreSQL test URL is configured.
+
+## SIS4 Scale-out and Resilience
+
+1. [Caching](#1-caching)
+2. [Asynchronous processing with Kafka](#2-asynchronous-processing-with-kafka)
+3. [Resilience patterns](#3-resilience-patterns)
+4. [Kubernetes and horizontal pod autoscaling](#4-kubernetes-and-horizontal-pod-autoscaling)
+5. [Load test and bottleneck analysis](#5-load-test-and-bottleneck-analysis)
+
+### 1. Caching
+
+`REDIS_URL` enables a shared cache-aside path for `GetImage`. Either protocol
+first checks Redis. On a miss it reads PostgreSQL and caches the Protobuf
+representation of a `READY` image for up to 30 seconds. Upload state and owner
+lists continue to come from PostgreSQL. Every API pod shares the same cache, so
+adding a pod preserves the warm entries. [Redis cache-aside documentation](https://redis.io/docs/latest/develop/use-cases/cache-aside/).
+
+A mutation invalidates the entry after its database commit. A Redis generation
+token prevents a database read that started before invalidation from restoring
+the stale entry. A failed cache operation is bounded by a 20 ms timeout and
+metadata reads fall back to PostgreSQL. If invalidation itself fails, an
+existing entry expires within its original lifetime. The `/metrics` endpoint
+reports hits, misses, errors, and invalidations. In the live cluster pod B
+hit the entry filled by pod A, then missed and read the new caption after
+pod A committed an update. [Cache implementation](internal/service/cache.go) · [Live verification](sis4/results/verification.json) · [Tests](internal/service/cache_test.go).
+
+### 2. Asynchronous processing with Kafka
+
+With `ASYNC_IMAGE_PROCESSING=true`, completing an upload records the image as
+`PROCESSING` and enqueues a durable PostgreSQL outbox row in the same transaction.
+REST returns HTTP 202 for `PROCESSING`. Poll `GetImage` to see the latest
+status. A keyed completion retry can replay the original accepted response.
+The worker leases the outbox row and publishes the job to Kafka using the
+image ID as its message key. The consumer reads the bytes from MinIO, validates
+the image and persists either its dimensions and `READY` status, or `FAILED`
+and a processing error. It commits the Kafka offset after persisting the
+outcome. An image row lock and status check make repeat deliveries safe. Jobs
+remain in PostgreSQL during broker downtime. After Kafka acknowledges a
+publish, delivery depends on Kafka retaining that record. [Outbox migration](internal/database/migrations/002_async_images.sql) · [Publisher and consumer](internal/jobs/) · [Worker entry point](cmd/image-worker/main.go).
+
+The live outage check stopped Kafka and uploaded a real PNG. The API returned
+202 and the image stayed `PROCESSING`; the outbox showed a failed publication.
+After Kafka returned, the second publication attempt succeeded and the worker
+recorded `READY` at 32 × 16 pixels with one processing attempt. [Live verification](sis4/results/verification.json).
+
+### 3. Resilience patterns
+
+Separate concurrency limits for reads and writes preserve admission capacity
+for mutations during read bursts. A full lane returns HTTP 429 or gRPC
+`RESOURCE_EXHAUSTED`. In the lab each API pod has 64 read slots, 16 write
+slots, and a one-second deadline for context-aware work. A shorter client
+deadline still takes precedence. Existing idempotency keys protect write
+retries. The read and write lanes share each pod's PostgreSQL pool, so lane
+isolation preserves admission slots and both lanes can still wait for a
+database connection. [Admission and timeout handling](internal/transport/admission.go) · [Cross-protocol tests](internal/transport/admission_test.go).
+
+Liveness checks the API process. Readiness checks the PostgreSQL primary
+through a separate one-connection pool. Redis and Kafka can fail while the
+API remains ready. Redis reads fall back to PostgreSQL, and the worker retries
+publication of durable outbox jobs when Kafka returns. On SIGTERM the API
+marks itself unready, waits two seconds for endpoint propagation, then drains
+open requests. [Server probes](cmd/server/health.go) · [Shutdown and limits](cmd/server/main.go) · [Kubernetes probes documentation](https://kubernetes.io/docs/concepts/workloads/pods/probes/).
+
+The live Redis outage check returned HTTP 200 for both a metadata update and
+the subsequent read. The cache metrics recorded the error and bypass, and the
+response contained the committed caption. Reproduce both dependency outages
+and the cross-pod checks in the dedicated SIS4 cluster with Python 3.
+
+```sh
+python3 scripts/sis4-verify.py --out .tools/sis4/verification.json
+```
+
+### 4. Kubernetes and horizontal pod autoscaling
+
+The local lab uses a separate `kind-sis4` cluster and namespace. API pods share
+PostgreSQL, Redis, Kafka and MinIO. The API HPA uses the Metrics API and targets
+65% of a 100m CPU request, with a range of one to four replicas. [Deployment manifests](k8s/sis4/) · [HPA documentation](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/).
+
+Run the setup from the repository root with Docker running and `kubectl` installed.
+
+```sh
+sh scripts/sis4-up.sh
+kubectl --kubeconfig .tools/sis4/kubeconfig --context kind-sis4 -n sis4 get deploy,pod,svc,hpa
+kubectl --kubeconfig .tools/sis4/kubeconfig --context kind-sis4 -n sis4 top pods
+```
+
+The script installs kind v0.31.0 locally, creates a Kubernetes v1.35.0 cluster,
+deploys Metrics Server, and builds the API and worker images. REST is available
+at `http://127.0.0.1:18084` and gRPC at `127.0.0.1:19094`. The lab has one node,
+one PostgreSQL primary, one Redis instance, one Kafka broker and one MinIO
+instance. PostgreSQL, Kafka and MinIO use persistent volumes. [Setup script](scripts/sis4-up.sh) · [Tested cluster and limits](sis4/results/cluster-environment.txt) · [NodePort mapping](https://kind.sigs.k8s.io/docs/user/configuration/#nodeport-with-port-mappings).
+
+For a host-side download, use `GET /v1/objects/<object_key>` through the REST
+NodePort. MinIO's presigned hostname is internal to this cluster.
+
+### 5. Load test and bottleneck analysis
+
+k6 offered 8,200 REST requests per second for 85 seconds in each configuration.
+The mix was 90% point reads against 128 hot image IDs, 5% owner lists, and 5%
+metadata creates. Latency percentiles cover successful HTTP requests.
+
+| Configuration | Ready pods | Successful req/s | p95 | p99 | HTTP 429 | k6 dropped |
+|---|---:|---:|---:|---:|---:|---:|
+| One pod, Redis disabled | 1 | 7,987 | 4.238 ms | 11.618 ms | 17,523 | 564 |
+| One pod, Redis enabled | 1 | 8,102 | 0.727 ms | 3.101 ms | 2,140 | 82 |
+| Redis and HPA enabled | 1 → 4 | 8,179 | 0.744 ms | 1.832 ms | 1,286 | 524 |
+
+**Caching relieved PostgreSQL pool contention.** Redis served 624,819 cache
+hits in the single-pod trial. Pool waits fell from 82,995 to 211 and peak
+sampled PostgreSQL CPU fell from 729m to 242m. The sole API pod still reached
+489m against its 500m CPU limit.
+
+**Scaling relieved the per-pod overload.** The HPA requested four replicas
+around 31 seconds into the run. All four were ready by the sample at 36 seconds
+and the admission rejection counter stayed flat from that point. Compared with
+the cached single pod, p99 fell by 41%. The HPA run had a slightly higher p95
+and more arrivals dropped by k6. It includes the startup period at one pod.
+
+Run the comparison against the dedicated cluster with Python 3 and Docker.
+
+```sh
+python3 scripts/sis4-load.py --rate 8200 --seconds 85 --vus 256 --out .tools/sis4/reproduction
+```
+
+The runner temporarily disables HPA for the two controlled single-pod trials
+and restores Redis and HPA at the end. [Full bottleneck analysis](sis4/results/REPORT.md) · [Summary CSV](sis4/results/load/summary.csv) · [HPA and metrics trace](sis4/results/load/autoscaled.json) · [Go validation](sis4/results/validation.txt).
+
+### SIS4 conclusion
+
+Shared Redis absorbed repeated metadata reads, the transactional outbox kept
+uploads recoverable during broker downtime, and Kubernetes added API replicas
+under CPU load. Across the baseline and final configuration, successful p99
+fell from 11.618 to 1.832 ms at the same offered rate. These measurements cover
+a hot metadata workload on one local node. The live upload and outage checks
+separately verify Kafka and MinIO behavior.
 
 ## SIS3 Database Tuning
 
@@ -621,10 +758,15 @@ flowchart LR
     S -->|Writes and fresh reads| D[(PostgreSQL primary)]
     D -.->|Asynchronous WAL| P[(Optional PostgreSQL standby)]
     S -.->|Lists when replica routing is enabled| P
+    S -.->|SIS4 READY image cache| C[(Redis)]
     U[Multipart upload client] --> H[REST upload handler]
     H --> S
     H --> M[(MinIO / S3 API)]
     M -->|Presigned GET URL| U
+    D -->|SIS4 outbox jobs| W[Image worker]
+    W <-->|Publish and consume| K[(Kafka)]
+    W -->|Decode original bytes| M
+    W -->|Persist processing result| D
 ```
 
 | SIS #1 component | Implemented here | Limit |
@@ -633,8 +775,9 @@ flowchart LR
 | Interaction service | Users, comments, likes, share tokens and counters | Same process/database for a small project |
 | DynamoDB / Cassandra | PostgreSQL transactions and persistent rows | Primary with optional read standby, one pooled connection in the baseline |
 | S3 | Real MinIO object upload and presigned GET URL | One local MinIO instance, no production durability claim |
-| Async image worker | Synchronous `PENDING -> READY` completion | Resizing, verification of supplied object keys, `PROCESSING` and `FAILED` are mocked/omitted |
-| API gateway, CDN, Redis, auth | Omitted | No caching, access control, or geographic distribution |
+| Async image worker | Kafka-backed `PENDING → PROCESSING → READY / FAILED` in SIS4 | Decodes and validates original files, resizing is future work |
+| Redis | Shared `GetImage` cache in SIS4 | Short-lived metadata cache for `READY` images |
+| API gateway, CDN, auth | Omitted | Local lab with direct API access |
 
 The multipart endpoint proxies bytes through this service for a simple demo.
 In SIS #1 the client uploads directly to S3 using a presigned **PUT** URL.
@@ -642,11 +785,11 @@ The implemented presigned **GET** URL is for downloads. Metadata benchmarks
 exclude image-byte transfers and MinIO calls.
 
 `CreateImage` makes `PENDING` metadata. Completion requires a nonempty object
-key and changes it to `READY`; completion of `READY` is safe to repeat. Lists
-return only `READY` images. Delete marks `DELETED`, hides it from reads/lists,
-and prevents completion or updates from reviving it. Raw object bytes remain
-until a future cleanup process removes them. `GetImage` also exposes pending
-metadata; owner-only visibility is not enforced because auth is omitted.
+key. The default synchronous mode marks it `READY`. In SIS4 the worker
+validates the bytes before marking it `READY`. Lists return only `READY` images.
+Delete marks `DELETED`, hides it from reads and lists, and prevents later updates
+or job deliveries from reviving it. Raw bytes remain for future cleanup.
+`GetImage` exposes pending and processing metadata for polling.
 
 Share-link creation stores a random token and expiry. Resolving those tokens
 into an access-controlled image URL is not implemented.

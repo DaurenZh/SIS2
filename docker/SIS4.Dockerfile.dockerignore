@@ -1,0 +1,11 @@
+**
+!go.mod
+!go.sum
+!cmd/
+!cmd/server/
+!cmd/server/**
+!cmd/image-worker/
+!cmd/image-worker/**
+!internal/
+!internal/**
+**/*_test.go

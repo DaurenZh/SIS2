@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sis4
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sis4-local
+  namespace: sis4
+type: Opaque
+stringData:
+  # Credentials for the isolated local cluster.
+  postgres-user: sis4
+  postgres-password: sis4_local_password
+  database-url: postgres://sis4:sis4_local_password@postgres:5432/sis4?sslmode=disable
+  minio-user: sis4minio
+  minio-password: sis4_minio_password

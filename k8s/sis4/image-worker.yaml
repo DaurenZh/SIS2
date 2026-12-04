@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: image-worker
+  namespace: sis4
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sis4-image-worker
+  template:
+    metadata:
+      labels:
+        app: sis4-image-worker
+    spec:
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: image-worker
+          image: sis4-image-service:local
+          imagePullPolicy: Never
+          command: ["/usr/local/bin/image-worker"]
+          env:
+            - name: GOMAXPROCS
+              value: "1"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: sis4-local, key: database-url}
+            - name: KAFKA_BROKERS
+              value: "kafka:9092"
+            - name: KAFKA_TOPIC
+              value: sis4-image-jobs-v1
+            - name: KAFKA_GROUP
+              value: sis4-image-workers-v1
+            - name: MINIO_ENDPOINT
+              value: "minio:9000"
+            - name: MINIO_BUCKET
+              value: images
+            - name: MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: {name: sis4-local, key: minio-user}
+            - name: MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef: {name: sis4-local, key: minio-password}
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: "1", memory: 384Mi}

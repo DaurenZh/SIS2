@@ -1,0 +1,66 @@
+{
+  "started_utc": "2026-12-04T20:34:18.453733+00:00",
+  "context": "kind-sis4",
+  "namespace": "sis4",
+  "passed": true,
+  "api_pods": [
+    "api-686d849f6d-2jvnp",
+    "api-686d849f6d-snlzf"
+  ],
+  "initial_processing": {
+    "image_id": "img-d952c054d964c0f7020a9b5ede58e09e",
+    "accepted_status": "PROCESSING",
+    "terminal": {
+      "status": "READY",
+      "width": 32,
+      "height": 16,
+      "processing_error": "",
+      "publish_attempts": 1,
+      "published_at": "2026-12-04T20:34:19.379086+00:00",
+      "publish_error": "",
+      "process_attempts": 1,
+      "processed_at": "2026-12-04T20:34:19.38332+00:00"
+    }
+  },
+  "shared_cache": {
+    "a_initial_miss_delta": 1,
+    "b_shared_hit_delta": 1,
+    "a_invalidation_delta": 1,
+    "b_miss_after_invalidation_delta": 1,
+    "caption_after_write": "cache invalidated"
+  },
+  "redis_outage": {
+    "caption": "redis unavailable",
+    "read_http": 200,
+    "write_http": 200,
+    "write_cache_error_delta": 1,
+    "read_cache_bypass_delta": 1
+  },
+  "kafka_outage": {
+    "image_id": "img-289845839610ebec58a3088928bf3e7c",
+    "upload_http": 202,
+    "during_outage": {
+      "status": "PROCESSING",
+      "width": 0,
+      "height": 0,
+      "processing_error": "",
+      "publish_attempts": 1,
+      "published_at": null,
+      "publish_error": "Kafka publication failed",
+      "process_attempts": 0,
+      "processed_at": null
+    },
+    "after_restore": {
+      "status": "READY",
+      "width": 32,
+      "height": 16,
+      "processing_error": "",
+      "publish_attempts": 2,
+      "published_at": "2026-12-04T20:34:38.093727+00:00",
+      "publish_error": "",
+      "process_attempts": 1,
+      "processed_at": "2026-12-04T20:34:56.026005+00:00"
+    }
+  },
+  "finished_utc": "2026-12-04T20:34:56.125365+00:00"
+}

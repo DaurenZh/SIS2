@@ -20,10 +20,10 @@ func TestMigrationsRepeatAndRejectChangedHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	var count int
-	if err := db.QueryRow(`SELECT count(*) FROM schema_migrations`).Scan(&count); err != nil || count != 1 {
+	if err := db.QueryRow(`SELECT count(*) FROM schema_migrations`).Scan(&count); err != nil || count != 2 {
 		t.Fatalf("migration count=%d error=%v", count, err)
 	}
-	if _, err := db.Exec(`UPDATE schema_migrations SET checksum='changed'`); err != nil {
+	if _, err := db.Exec(`UPDATE schema_migrations SET checksum='changed' WHERE version='002_async_images.sql'`); err != nil {
 		t.Fatal(err)
 	}
 	if err := database.Migrate(context.Background(), db); err == nil || !strings.Contains(err.Error(), "changed after") {
@@ -40,7 +40,7 @@ func TestSchemaRejectsInvalidRows(t *testing.T) {
 	for _, query := range []string{
 		`INSERT INTO images(image_id,owner_id) VALUES('orphan','missing')`,
 		`INSERT INTO images(image_id,owner_id,likes_count) VALUES('negative','owner',-1)`,
-		`INSERT INTO images(image_id,owner_id,status) VALUES('state','owner','PROCESSING')`,
+		`INSERT INTO images(image_id,owner_id,status) VALUES('state','owner','UNKNOWN')`,
 		`INSERT INTO images(image_id,owner_id,status) VALUES('deleted','owner','DELETED')`,
 		`INSERT INTO images(image_id,owner_id,status) VALUES('empty-object','owner','READY')`,
 		`INSERT INTO idempotency(key,fingerprint,response,expires_at) VALUES('bad',decode('01','hex'),decode('','hex'),now())`,

@@ -25,7 +25,7 @@ import (
 )
 
 // Faults is deterministic: first N matching calls fail, then recover. Counters
-// are atomic because real requests run concurrently. 
+// are atomic because real requests run concurrently.
 type Faults struct {
 	Method                string
 	Delay                 time.Duration
@@ -65,10 +65,13 @@ func NewGRPCServer(svc *service.Server, faults ...*Faults) *grpc.Server {
 }
 
 // Metrics wraps fault injection so failed attempts are counted too.
-func NewGRPCServerWithMetrics(svc *service.Server, f *Faults, metrics *observability.Metrics) *grpc.Server {
+func NewGRPCServerWithMetrics(svc *service.Server, f *Faults, metrics *observability.Metrics, limits ...*Admission) *grpc.Server {
 	interceptors := []grpc.UnaryServerInterceptor{}
 	if metrics != nil {
 		interceptors = append(interceptors, metrics.Unary)
+	}
+	if len(limits) > 0 && limits[0] != nil {
+		interceptors = append(interceptors, limits[0].Unary)
 	}
 	interceptors = append(interceptors, func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		m := req.(proto.Message)
@@ -190,6 +193,8 @@ func NewRESTHandler(svc *service.Server, objects storage.Store, faults ...*Fault
 			w.Header().Set("Content-Type", "application/json")
 			if strings.HasPrefix(op.Name, "Create") {
 				w.WriteHeader(http.StatusCreated)
+			} else if op.Name == "CompleteUpload" && result.(*pb.GetImageResponse).GetImage().GetStatus() == "PROCESSING" {
+				w.WriteHeader(http.StatusAccepted)
 			}
 			w.Write(data)
 		})

@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: sis4
+spec:
+  selector:
+    app: sis4-redis
+  ports:
+    - name: redis
+      port: 6379
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: sis4
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sis4-redis
+  template:
+    metadata:
+      labels:
+        app: sis4-redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:8.4.0-alpine
+          args: [--save, "", --appendonly, "no", --maxmemory, 64mb, --maxmemory-policy, allkeys-lru]
+          ports:
+            - containerPort: 6379
+              name: redis
+          readinessProbe:
+            exec:
+              command: [redis-cli, ping]
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 750m, memory: 128Mi}

@@ -1,0 +1,49 @@
+SIS4 local cluster environment
+Final application rollout verified on 2026-12-05, Asia/Almaty.
+
+Host: Apple M5 Pro, arm64, 24 GiB RAM
+macOS: 26.5.1 (25F80)
+Docker server: 29.7.2, linux/aarch64, cgroup v2
+Docker VM: 15 vCPU, 8318844928 bytes RAM
+kind: v0.31.0, darwin/arm64
+kubectl: v1.36.1
+Kubernetes: v1.35.0, one kind control-plane node
+Node OS: Debian GNU/Linux 12 (bookworm), linux/arm64
+Node runtime: containerd 2.2.0
+Node image: kindest/node:v1.35.0@sha256:452d707d4862f52530247495d180205e029056831160e22870e37e3f6c1ac31f
+Namespace: sis4
+Context: kind-sis4
+Kubeconfig: .tools/sis4/kubeconfig
+
+Application image: sis4-image-service:local
+Application build: Go 1.24.8, linux/arm64
+Docker image index: sha256:ec77b40b460c9f367d7bfd191e2d1e9829c3a80b3c0895e2e0bc1fb94e694d66
+API and worker pod image ID: sha256:e641e34e4e65bf1918abd7e211cc3f7b317d3dced00d7ad60aac8466be6fc618
+Docker reported image size: 41390972 bytes
+
+PostgreSQL: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+Redis: redis:8.4.0-alpine@sha256:4eec4565e45aa0b3966554c866bc73211e281b0b3d89fe9a33c982e6faca809d
+Kafka: apache/kafka:4.1.2@sha256:5cc2a2fd93fa2687b44015eee04fb2c3edd9e526bd64bf8bec5ff1e268772e0e
+MinIO: RELEASE.2025-10-15T17-29-55Z, built from the official source
+MinIO pod image ID: sha256:d5252a90386ca6f86fd8a9d0ea3218ae4a09ab7ef41e7a427c301de1b6414db3
+Metrics Server: v0.8.0@sha256:89258156d0e9af60403eafd44da9676fd66f600c7934d468ccc17e42b199aee2
+Native linux/arm64 images verified for the app, PostgreSQL, Redis, Kafka, and MinIO.
+
+API REST: 127.0.0.1:18084 through NodePort 30084
+API gRPC: 127.0.0.1:19094 through NodePort 30094
+API probes and metrics: pod port 9095 (/readyz, /livez, /metrics)
+API CPU: request 100m, limit 500m, GOMAXPROCS=1
+API memory: request 96Mi, limit 256Mi
+API HPA: 1-4 replicas, CPU target 65% of request, downscale stabilization 60s
+Worker CPU: request 100m, limit 1 core, GOMAXPROCS=1
+Worker memory: request 96Mi, limit 384Mi
+Database pool: up to 8 connections per API pod
+
+Single local PostgreSQL, MinIO, and Kafka instances use bound 2 GiB claims in SIS4.
+Redis is a disposable cache with a 64 MiB max-memory setting and allkeys-lru.
+The KRaft broker hosts sis4-image-jobs-v1 with 3 partitions and replication factor 1.
+The final rollout showed available deployments and bound claims.
+The Metrics API returned pod CPU usage and HPA reported measured CPU utilization.
+
+Reproduce with sh scripts/sis4-up.sh
+Rebuild app only with sh scripts/sis4-up.sh --deploy-only

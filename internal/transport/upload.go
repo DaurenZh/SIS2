@@ -92,7 +92,7 @@ func registerObjects(mux *http.ServeMux, svc *service.Server, objects storage.St
 				return
 			}
 		}
-		ready, err := svc.CompleteUpload(r.Context(), &pb.CompleteUploadRequest{ImageId: created.Image.ImageId})
+		completed, err := svc.CompleteUpload(r.Context(), &pb.CompleteUploadRequest{ImageId: created.Image.ImageId})
 		if err != nil {
 			writeError(w, err)
 			return
@@ -103,13 +103,17 @@ func registerObjects(mux *http.ServeMux, svc *service.Server, objects storage.St
 			return
 		}
 		// Use the same protobuf JSON mapping as the metadata endpoints.
-		data, err := marshalImage(ready.Image)
+		data, err := marshalImage(completed.Image)
 		if err != nil {
 			http.Error(w, "encode image", 500)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusCreated)
+		code := http.StatusCreated
+		if completed.Image.Status == "PROCESSING" {
+			code = http.StatusAccepted
+		}
+		w.WriteHeader(code)
 		json.NewEncoder(w).Encode(struct {
 			Image     json.RawMessage `json:"image"`
 			ObjectKey string          `json:"object_key"`

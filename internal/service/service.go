@@ -18,6 +18,7 @@ import (
 
 	"github.com/DaurenZh/SIS2/internal/database"
 	pb "github.com/DaurenZh/SIS2/internal/imagev1"
+	"github.com/DaurenZh/SIS2/internal/jobs"
 	"github.com/DaurenZh/SIS2/internal/query"
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -28,8 +29,11 @@ import (
 
 type Server struct {
 	pb.UnimplementedImageServiceServer
-	db      *sql.DB
-	replica *readReplica
+	db              *sql.DB
+	replica         *readReplica
+	asyncProcessing bool
+	imageCache      ImageCache
+	cacheStats      cacheCounters
 }
 
 // NewPostgresServer opens a bounded pool and applies pending migrations before
@@ -50,12 +54,16 @@ func NewPostgresServer(ctx context.Context, cfg database.Config) (*Server, error
 func (s *Server) PoolStats() sql.DBStats { return s.db.Stats() }
 
 func (s *Server) Close() error {
+	var cacheErr error
+	if s.imageCache != nil {
+		cacheErr = s.imageCache.Close()
+	}
 	if s.replica == nil {
-		return s.db.Close()
+		return errors.Join(cacheErr, s.db.Close())
 	}
 	s.replica.cancel()
 	<-s.replica.done
-	return errors.Join(s.replica.db.Close(), s.db.Close())
+	return errors.Join(cacheErr, s.replica.db.Close(), s.db.Close())
 }
 
 // PruneIdempotency bounds storage. TTL is the replay guarantee, not a promise of
@@ -117,6 +125,11 @@ func write[T proto.Message](ctx context.Context, s *Server, method, key string, 
 	}
 	if err = tx.Commit(); err != nil {
 		return zero, dbError(ctx, err)
+	}
+	// Mutations that target an existing image carry its ID in the request.
+	// Invalidate after commit so new fills read the committed image state.
+	if image, ok := req.(interface{ GetImageId() string }); ok {
+		s.InvalidateImageCache(ctx, image.GetImageId())
 	}
 	return out, nil
 }
@@ -264,12 +277,22 @@ func (s *Server) CreateImage(ctx context.Context, r *pb.CreateImageRequest) (*pb
 	return response, err
 }
 func (s *Server) GetImage(ctx context.Context, r *pb.GetImageRequest) (*pb.GetImageResponse, error) {
+	cached, generation := s.lookupImageCache(ctx, r.ImageId)
+	if cached != nil {
+		return &pb.GetImageResponse{Image: cached}, nil
+	}
 	i, err := scanImage(s.db.QueryRowContext(ctx, query.GetImage, r.ImageId))
 	if err != nil {
 		return nil, dbError(ctx, err)
 	}
+	s.fillImageCache(ctx, i, generation)
 	return &pb.GetImageResponse{Image: i}, nil
 }
+
+// EnableAsyncProcessing configures CompleteUpload to queue object validation.
+// Call it during startup, before accepting requests.
+func (s *Server) EnableAsyncProcessing() { s.asyncProcessing = true }
+
 func (s *Server) CompleteUpload(ctx context.Context, r *pb.CompleteUploadRequest) (*pb.GetImageResponse, error) {
 	out := &pb.GetImageResponse{}
 	return write(ctx, s, "CompleteUpload", r.IdempotencyKey, r, out, func(tx *sql.Tx) error {
@@ -277,16 +300,20 @@ func (s *Server) CompleteUpload(ctx context.Context, r *pb.CompleteUploadRequest
 		if err != nil {
 			return err
 		}
-		// Mock processing: no resizing worker. Real deployment verifies S3 and queues
-		// PROCESSING -> READY; this prototype completes metadata synchronously.
 		if i.Status == "PENDING" {
 			if i.ObjectKey == "" {
 				return status.Error(codes.FailedPrecondition, "upload an object before completion")
 			}
-			if _, err = tx.ExecContext(ctx, `UPDATE images SET status='READY',updated_at=clock_timestamp() WHERE image_id=$1`, r.ImageId); err != nil {
+			i.Status = "READY"
+			if s.asyncProcessing {
+				i.Status = "PROCESSING"
+				if err := jobs.Enqueue(ctx, tx, r.ImageId); err != nil {
+					return err
+				}
+			}
+			if _, err = tx.ExecContext(ctx, `UPDATE images SET status=$2,updated_at=clock_timestamp() WHERE image_id=$1`, r.ImageId, i.Status); err != nil {
 				return err
 			}
-			i.Status = "READY"
 		}
 		out.Image = i
 		return nil

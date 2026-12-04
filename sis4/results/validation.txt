@@ -1,0 +1,39 @@
+SIS4 validation (2026-12-05, Asia/Almaty)
+Live PostgreSQL and disposable Redis integration; MinIO and Kafka checked separately through kind.
+
+$ go test -race -count=1 ./...
+?   	github.com/DaurenZh/SIS2/cmd/benchmark	[no test files]
+ok  	github.com/DaurenZh/SIS2/cmd/dbbench	1.939s
+?   	github.com/DaurenZh/SIS2/cmd/dblab	[no test files]
+?   	github.com/DaurenZh/SIS2/cmd/image-worker	[no test files]
+?   	github.com/DaurenZh/SIS2/cmd/migrate	[no test files]
+ok  	github.com/DaurenZh/SIS2/cmd/server	6.119s
+ok  	github.com/DaurenZh/SIS2/internal/cache	2.897s
+?   	github.com/DaurenZh/SIS2/internal/client	[no test files]
+ok  	github.com/DaurenZh/SIS2/internal/database	5.909s
+?   	github.com/DaurenZh/SIS2/internal/imagev1	[no test files]
+ok  	github.com/DaurenZh/SIS2/internal/jobs	3.068s
+ok  	github.com/DaurenZh/SIS2/internal/lab	4.419s
+ok  	github.com/DaurenZh/SIS2/internal/observability	6.988s
+ok  	github.com/DaurenZh/SIS2/internal/query	2.511s
+?   	github.com/DaurenZh/SIS2/internal/rpcspec	[no test files]
+ok  	github.com/DaurenZh/SIS2/internal/service	5.294s
+ok  	github.com/DaurenZh/SIS2/internal/storage	6.387s
+?   	github.com/DaurenZh/SIS2/internal/testdb	[no test files]
+ok  	github.com/DaurenZh/SIS2/internal/transport	6.617s
+
+$ go vet ./...
+PASS
+
+SIS4 post-benchmark deployment
+NodePort download matched the original PNG byte for byte after Kafka recovery.
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api            1/1     1            1           50m
+deployment.apps/image-worker   1/1     1            1           50m
+deployment.apps/kafka          1/1     1            1           53m
+deployment.apps/minio          1/1     1            1           52m
+deployment.apps/postgres       1/1     1            1           53m
+deployment.apps/redis          1/1     1            1           53m
+
+NAME                                      REFERENCE        TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/api   Deployment/api   cpu: 1%/65%   1         4         1          42m

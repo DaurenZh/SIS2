@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: sis4
+spec:
+  selector:
+    app: sis4-minio
+  ports:
+    - name: s3
+      port: 9000
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: minio-data
+  namespace: sis4
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minio
+  namespace: sis4
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: sis4-minio
+  template:
+    metadata:
+      labels:
+        app: sis4-minio
+    spec:
+      containers:
+        - name: minio
+          image: sis4-minio:local
+          imagePullPolicy: Never
+          args: [server, /data]
+          ports:
+            - containerPort: 9000
+              name: s3
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef: {name: sis4-local, key: minio-user}
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: sis4-local, key: minio-password}
+          readinessProbe:
+            httpGet:
+              path: /minio/health/ready
+              port: s3
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: minio-data

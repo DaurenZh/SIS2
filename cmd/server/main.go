@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -41,7 +42,18 @@ func run() error {
 	before := flag.Int64("fail-before", 0, "first N matching calls fail before execution")
 	after := flag.Int64("fail-after", 0, "next N matching calls lose their response AFTER commit")
 	delay := flag.Duration("delay", 0, "cancellable delay before each matching call")
+	readCap := flag.Int("max-read-inflight", 0, "concurrent reads per process, 0 disables the cap")
+	writeCap := flag.Int("max-write-inflight", 0, "concurrent mutations per process, 0 disables the cap")
+	requestBudget := flag.Duration("request-budget", 0, "server request context budget, 0 disables the cap")
+	drainDelay := flag.Duration("drain-delay", 0, "wait for readiness removal before shutting down")
 	flag.Parse()
+	admission, err := transport.NewAdmission(*readCap, *writeCap, *requestBudget)
+	if err != nil {
+		return err
+	}
+	if *drainDelay < 0 || *drainDelay > 20*time.Second {
+		return fmt.Errorf("drain delay must be between 0 and 20 seconds")
+	}
 	startup, cancelStartup := context.WithTimeout(context.Background(), 30*time.Second)
 	svc, err := service.NewPostgresServer(startup, database.Config{URL: *databaseURL, MaxOpen: *maxOpen, MaxIdle: *maxIdle})
 	cancelStartup()
@@ -49,6 +61,10 @@ func run() error {
 		return err
 	}
 	defer svc.Close()
+	cacheEnabled, err := configureSIS4(svc)
+	if err != nil {
+		return err
+	}
 	if *replicaURL != "" {
 		replica := database.Config{URL: *replicaURL, MaxOpen: *maxOpen, MaxIdle: *maxIdle}
 		if err := svc.EnableReplica(replica, *replicaMaxLag); err != nil {
@@ -83,19 +99,36 @@ func run() error {
 	}
 	var metrics *observability.Metrics
 	var metricsServer *http.Server
+	var serving atomic.Bool
 	var restHandler http.Handler = transport.NewRESTHandler(svc, objects, f)
 	if *metricsAddr != "" {
+		// A separate probe connection avoids queueing behind request traffic.
+		probeDB, err := database.NewPool(database.Config{URL: *databaseURL, MaxOpen: 1, MaxIdle: 1})
+		if err != nil {
+			return err
+		}
+		defer probeDB.Close()
 		metrics = observability.New()
 		metrics.TrackPool(svc.PoolStats)
+		if cacheEnabled {
+			metrics.TrackCache(svc.CacheStats)
+		}
+		if admission != nil {
+			metrics.TrackAdmission(admission.Rejected)
+		}
 		if *replicaURL != "" {
 			metrics.TrackReplica(svc.ReplicaStats)
 		}
 		restHandler = metrics.HTTP(restHandler)
 		mux := http.NewServeMux()
 		mux.Handle("GET /metrics", metrics.Handler())
+		registerHealth(mux, probeDB, &serving)
 		metricsServer = transport.NewHTTPServer(*metricsAddr, mux)
 	}
-	gs := transport.NewGRPCServerWithMetrics(svc, f, metrics)
+	// Apply admission before the mux and let metrics observe the routed request.
+	// Shed requests are counted directly by the admission lanes.
+	restHandler = admission.HTTP(restHandler)
+	gs := transport.NewGRPCServerWithMetrics(svc, f, metrics, admission)
 	hs := transport.NewHTTPServer(*restAddr, restHandler)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -108,6 +141,7 @@ func run() error {
 	}
 	go func() { log.Printf("gRPC %s (Protobuf)", *grpcAddr); errors <- gs.Serve(listener) }()
 	go func() { log.Printf("REST %s (JSON)", *restAddr); errors <- hs.Serve(restListener) }()
+	serving.Store(true)
 	go func() {
 		ticker := time.NewTicker(time.Hour)
 		defer ticker.Stop()
@@ -138,6 +172,10 @@ func run() error {
 		case err := <-errors:
 			serveErr = fmt.Errorf("listener stopped unexpectedly: %v", err)
 		}
+	}
+	serving.Store(false)
+	if ctx.Err() != nil && *drainDelay > 0 {
+		time.Sleep(*drainDelay)
 	}
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

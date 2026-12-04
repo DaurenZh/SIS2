@@ -1,0 +1,4 @@
+variant,offered_rps,successful_rps,started,succeeded,rejected_429,timed_out,other_errors,dropped_arrivals,success_p95_ms,success_p99_ms,peak_ready_api_pods,cache_hits,cache_misses,cache_errors,pool_waits,pool_wait_seconds,api_cpu_seconds
+one-uncached,8200,7987.17,696438,678913,17523,2,0,564,4.238,11.618,1,0,0,0,82995.0,145.82,42.5
+one-cached,8200,8101.79,696920,694777,2140,3,0,82,0.727,3.101,1,624819.0,313.0,59.0,211.0,1.042,40.94
+autoscaled,8200,8178.66,696478,695192,1286,0,0,524,0.744,1.832,4,625294.0,324.0,0.0,96.0,0.233,51.28

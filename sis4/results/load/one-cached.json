@@ -1,0 +1,3191 @@
+{
+  "offered_rps": 8200,
+  "duration_s": 85,
+  "vus": 256,
+  "before": {
+    "at": "2026-12-04T20:37:44.129857+00:00",
+    "ready_api_pods": [
+      "api-58587bb5d8-5tfcd"
+    ],
+    "api_pods": [
+      "api-58587bb5d8-5tfcd"
+    ],
+    "hpa": [],
+    "resource_metrics": [
+      {
+        "metadata": {
+          "name": "image-worker-7d5bd9b898-vhfbw",
+          "namespace": "sis4",
+          "creationTimestamp": "2026-12-04T20:37:44Z",
+          "labels": {
+            "app": "sis4-image-worker",
+            "pod-template-hash": "7d5bd9b898"
+          }
+        },
+        "timestamp": "2026-12-04T20:37:29Z",
+        "window": "10.158s",
+        "containers": [
+          {
+            "name": "image-worker",
+            "usage": {
+              "cpu": "1265406n",
+              "memory": "9184Ki"
+            }
+          }
+        ]
+      },
+      {
+        "metadata": {
+          "name": "kafka-fc48f8c6d-96l6r",
+          "namespace": "sis4",
+          "creationTimestamp": "2026-12-04T20:37:44Z",
+          "labels": {
+            "app": "sis4-kafka",
+            "pod-template-hash": "fc48f8c6d"
+          }
+        },
+        "timestamp": "2026-12-04T20:37:31Z",
+        "window": "22.061s",
+        "containers": [
+          {
+            "name": "kafka",
+            "usage": {
+              "cpu": "11392955n",
+              "memory": "330572Ki"
+            }
+          }
+        ]
+      },
+      {
+        "metadata": {
+          "name": "minio-54ffc7968c-ncrxw",
+          "namespace": "sis4",
+          "creationTimestamp": "2026-12-04T20:37:44Z",
+          "labels": {
+            "app": "sis4-minio",
+            "pod-template-hash": "54ffc7968c"
+          }
+        },
+        "timestamp": "2026-12-04T20:37:33Z",
+        "window": "18.316s",
+        "containers": [
+          {
+            "name": "minio",
+            "usage": {
+              "cpu": "296844n",
+              "memory": "82836Ki"
+            }
+          }
+        ]
+      },
+      {
+        "metadata": {
+          "name": "postgres-685f9b6c44-kdbzq",
+          "namespace": "sis4",
+          "creationTimestamp": "2026-12-04T20:37:44Z",
+          "labels": {
+            "app": "sis4-postgres",
+            "pod-template-hash": "685f9b6c44"
+          }
+        },
+        "timestamp": "2026-12-04T20:37:22Z",
+        "window": "19.898s",
+        "containers": [
+          {
+            "name": "postgres",
+            "usage": {
+              "cpu": "367178811n",
+              "memory": "87848Ki"
+            }
+          }
+        ]
+      },
+      {
+        "metadata": {
+          "name": "redis-646bcb7d54-2x7h7",
+          "namespace": "sis4",
+          "creationTimestamp": "2026-12-04T20:37:44Z",
+          "labels": {
+            "app": "sis4-redis",
+            "pod-template-hash": "646bcb7d54"
+          }
+        },
+        "timestamp": "2026-12-04T20:37:20Z",
+        "window": "11.24s",
+        "containers": [
+          {
+            "name": "redis",
+            "usage": {
+              "cpu": "1666814n",
+              "memory": "14920Ki"
+            }
+          }
+        ]
+      }
+    ],
+    "counters": {
+      "api-58587bb5d8-5tfcd": [
+        "process_cpu_seconds_total 0.14",
+        "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 11",
+        "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 201",
+        "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 10",
+        "sis3_db_pool_in_use 0",
+        "sis3_db_pool_limit 8",
+        "sis3_db_pool_open 1",
+        "sis3_db_pool_wait_seconds_total 0",
+        "sis3_db_pool_wait_total 0",
+        "sis4_admission_rejected_total{lane=\"read\"} 0",
+        "sis4_admission_rejected_total{lane=\"write\"} 0",
+        "sis4_cache_operations_total{outcome=\"bypass\"} 0",
+        "sis4_cache_operations_total{outcome=\"error\"} 0",
+        "sis4_cache_operations_total{outcome=\"hit\"} 79",
+        "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+        "sis4_cache_operations_total{outcome=\"miss\"} 122",
+        "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+      ]
+    }
+  },
+  "during": [
+    {
+      "at": "2026-12-04T20:37:49.258415+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:49Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:45Z",
+          "window": "10.89947104s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "71965877n",
+                "memory": "22824Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:49Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:39Z",
+          "window": "10.681s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "2085947n",
+                "memory": "9416Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:49Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:46Z",
+          "window": "14.903s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "24731195n",
+                "memory": "331544Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:49Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:46Z",
+          "window": "12.616s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "715044n",
+                "memory": "82840Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:49Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:42Z",
+          "window": "19.813s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "241845455n",
+                "memory": "73276Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:49Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:38Z",
+          "window": "17.225s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "2168185n",
+                "memory": "15180Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 2.6",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 2055",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 36823",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 2046",
+          "sis3_db_pool_in_use 0",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 0.026272374",
+          "sis3_db_pool_wait_total 18",
+          "sis4_admission_rejected_total{lane=\"read\"} 187",
+          "sis4_admission_rejected_total{lane=\"write\"} 0",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 0",
+          "sis4_cache_operations_total{outcome=\"error\"} 0",
+          "sis4_cache_operations_total{outcome=\"hit\"} 36695",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 128",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:37:54.383687+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:54Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:45Z",
+          "window": "10.89947104s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "71965877n",
+                "memory": "22824Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:54Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:39Z",
+          "window": "10.681s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "2085947n",
+                "memory": "9416Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:54Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:46Z",
+          "window": "14.903s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "24731195n",
+                "memory": "331544Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:54Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:46Z",
+          "window": "12.616s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "715044n",
+                "memory": "82840Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:54Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:42Z",
+          "window": "19.813s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "241845455n",
+                "memory": "73276Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:54Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:38Z",
+          "window": "17.225s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "2168185n",
+                "memory": "15180Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 5.11",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 4156",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 74540",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 4144",
+          "sis3_db_pool_in_use 0",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 0.029143582",
+          "sis3_db_pool_wait_total 22",
+          "sis4_admission_rejected_total{lane=\"read\"} 288",
+          "sis4_admission_rejected_total{lane=\"write\"} 0",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 0",
+          "sis4_cache_operations_total{outcome=\"error\"} 0",
+          "sis4_cache_operations_total{outcome=\"hit\"} 74412",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 128",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:37:59.514154+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:59Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:45Z",
+          "window": "10.89947104s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "71965877n",
+                "memory": "22824Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:59Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:39Z",
+          "window": "10.681s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "2085947n",
+                "memory": "9416Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:59Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:46Z",
+          "window": "14.903s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "24731195n",
+                "memory": "331544Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:59Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:46Z",
+          "window": "12.616s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "715044n",
+                "memory": "82840Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:59Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:42Z",
+          "window": "19.813s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "241845455n",
+                "memory": "73276Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:37:59Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:38Z",
+          "window": "17.225s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "2168185n",
+                "memory": "15180Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 7.61",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 6260",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 112387",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 6246",
+          "sis3_db_pool_in_use 0",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 0.029143582",
+          "sis3_db_pool_wait_total 22",
+          "sis4_admission_rejected_total{lane=\"read\"} 315",
+          "sis4_admission_rejected_total{lane=\"write\"} 0",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 0",
+          "sis4_cache_operations_total{outcome=\"error\"} 0",
+          "sis4_cache_operations_total{outcome=\"hit\"} 112259",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 128",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:38:04.638528+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:04Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:00Z",
+          "window": "14.636s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "488580623n",
+                "memory": "26060Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:04Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:54Z",
+          "window": "14.208s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1795045n",
+                "memory": "9176Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:04Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:02Z",
+          "window": "15.704s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "10539034n",
+                "memory": "330668Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:04Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:46Z",
+          "window": "12.616s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "715044n",
+                "memory": "82840Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:04Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:52Z",
+          "window": "10.098s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "122839869n",
+                "memory": "90004Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:04Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:53Z",
+          "window": "15.085s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "77404242n",
+                "memory": "16460Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 10.09",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 8360",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 150198",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 8346",
+          "sis3_db_pool_in_use 2",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 0.029143582",
+          "sis3_db_pool_wait_total 22",
+          "sis4_admission_rejected_total{lane=\"read\"} 315",
+          "sis4_admission_rejected_total{lane=\"write\"} 0",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 0",
+          "sis4_cache_operations_total{outcome=\"error\"} 0",
+          "sis4_cache_operations_total{outcome=\"hit\"} 150070",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 128",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:38:09.765589+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:09Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:00Z",
+          "window": "14.636s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "488580623n",
+                "memory": "26060Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:09Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:54Z",
+          "window": "14.208s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1795045n",
+                "memory": "9176Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:09Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:02Z",
+          "window": "15.704s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "10539034n",
+                "memory": "330668Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:09Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:46Z",
+          "window": "12.616s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "715044n",
+                "memory": "82840Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:09Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:52Z",
+          "window": "10.098s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "122839869n",
+                "memory": "90004Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:09Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:53Z",
+          "window": "15.085s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "77404242n",
+                "memory": "16460Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 12.58",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 10462",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 188043",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 10449",
+          "sis3_db_pool_in_use 1",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 0.029143582",
+          "sis3_db_pool_wait_total 22",
+          "sis4_admission_rejected_total{lane=\"read\"} 315",
+          "sis4_admission_rejected_total{lane=\"write\"} 0",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 0",
+          "sis4_cache_operations_total{outcome=\"error\"} 0",
+          "sis4_cache_operations_total{outcome=\"hit\"} 187847",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 196",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:38:14.890190+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:14Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:00Z",
+          "window": "14.636s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "488580623n",
+                "memory": "26060Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:14Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:54Z",
+          "window": "14.208s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1795045n",
+                "memory": "9176Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:14Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:02Z",
+          "window": "15.704s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "10539034n",
+                "memory": "330668Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:14Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:46Z",
+          "window": "12.616s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "715044n",
+                "memory": "82840Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:14Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:52Z",
+          "window": "10.098s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "122839869n",
+                "memory": "90004Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:14Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:37:53Z",
+          "window": "15.085s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "77404242n",
+                "memory": "16460Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 15.04",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 12563",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 225657",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 12541",
+          "sis3_db_pool_in_use 0",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 0.04503179",
+          "sis3_db_pool_wait_total 33",
+          "sis4_admission_rejected_total{lane=\"read\"} 519",
+          "sis4_admission_rejected_total{lane=\"write\"} 0",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 0",
+          "sis4_cache_operations_total{outcome=\"error\"} 0",
+          "sis4_cache_operations_total{outcome=\"hit\"} 225401",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 256",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:38:20.016419+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:19Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:14Z",
+          "window": "14.275s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "483703607n",
+                "memory": "23360Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:19Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:18Z",
+          "window": "24.834s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1318595n",
+                "memory": "8912Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:19Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:02Z",
+          "window": "15.704s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "10539034n",
+                "memory": "330668Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:19Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:16Z",
+          "window": "29.861s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "1330163n",
+                "memory": "83128Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:19Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:07Z",
+          "window": "14.557s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "138021776n",
+                "memory": "90048Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:19Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:09Z",
+          "window": "16.7s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "122961137n",
+                "memory": "17056Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 17.48",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 14665",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 263464",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 14640",
+          "sis3_db_pool_in_use 0",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 0.046425124",
+          "sis3_db_pool_wait_total 35",
+          "sis4_admission_rejected_total{lane=\"read\"} 545",
+          "sis4_admission_rejected_total{lane=\"write\"} 0",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 0",
+          "sis4_cache_operations_total{outcome=\"error\"} 0",
+          "sis4_cache_operations_total{outcome=\"hit\"} 263208",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 256",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:38:25.144586+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:25Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:14Z",
+          "window": "14.275s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "483703607n",
+                "memory": "23360Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:25Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:18Z",
+          "window": "24.834s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1318595n",
+                "memory": "8912Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:25Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:02Z",
+          "window": "15.704s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "10539034n",
+                "memory": "330668Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:25Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:16Z",
+          "window": "29.861s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "1330163n",
+                "memory": "83128Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:25Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:07Z",
+          "window": "14.557s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "138021776n",
+                "memory": "90048Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:25Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:09Z",
+          "window": "16.7s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "122961137n",
+                "memory": "17056Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 19.93",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 16767",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 301260",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 16741",
+          "sis3_db_pool_in_use 1",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 0.048046165",
+          "sis3_db_pool_wait_total 38",
+          "sis4_admission_rejected_total{lane=\"read\"} 600",
+          "sis4_admission_rejected_total{lane=\"write\"} 0",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 0",
+          "sis4_cache_operations_total{outcome=\"error\"} 0",
+          "sis4_cache_operations_total{outcome=\"hit\"} 301004",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 256",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:38:30.281292+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:30Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:14Z",
+          "window": "14.275s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "483703607n",
+                "memory": "23360Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:30Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:18Z",
+          "window": "24.834s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1318595n",
+                "memory": "8912Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:30Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:02Z",
+          "window": "15.704s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "10539034n",
+                "memory": "330668Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:30Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:16Z",
+          "window": "29.861s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "1330163n",
+                "memory": "83128Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:30Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:07Z",
+          "window": "14.557s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "138021776n",
+                "memory": "90048Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:30Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:09Z",
+          "window": "16.7s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "122961137n",
+                "memory": "17056Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 22.39",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 18867",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 338665",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 18826",
+          "sis3_db_pool_in_use 7",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 0.148061455",
+          "sis3_db_pool_wait_total 80",
+          "sis4_admission_rejected_total{lane=\"read\"} 1083",
+          "sis4_admission_rejected_total{lane=\"write\"} 0",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 0",
+          "sis4_cache_operations_total{outcome=\"error\"} 0",
+          "sis4_cache_operations_total{outcome=\"hit\"} 338409",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 256",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:38:35.409571+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:35Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:31Z",
+          "window": "16.648s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "477781475n",
+                "memory": "24740Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:35Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:30Z",
+          "window": "11.784s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1351069n",
+                "memory": "8672Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:35Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:31Z",
+          "window": "29.537s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "13588990n",
+                "memory": "333628Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:35Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:16Z",
+          "window": "29.861s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "1330163n",
+                "memory": "83128Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:35Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:20Z",
+          "window": "13.571s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "139740181n",
+                "memory": "91604Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:35Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:23Z",
+          "window": "13.145s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "120898288n",
+                "memory": "15536Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 24.91",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 20965",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 375648",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 20881",
+          "sis3_db_pool_in_use 1",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 1.035676994",
+          "sis3_db_pool_wait_total 201",
+          "sis4_admission_rejected_total{lane=\"read\"} 1965",
+          "sis4_admission_rejected_total{lane=\"write\"} 7",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 59",
+          "sis4_cache_operations_total{outcome=\"error\"} 59",
+          "sis4_cache_operations_total{outcome=\"hit\"} 375333",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 256",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:38:40.533221+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:40Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:31Z",
+          "window": "16.648s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "477781475n",
+                "memory": "24740Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:40Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:30Z",
+          "window": "11.784s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1351069n",
+                "memory": "8672Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:40Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:31Z",
+          "window": "29.537s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "13588990n",
+                "memory": "333628Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:40Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:16Z",
+          "window": "29.861s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "1330163n",
+                "memory": "83128Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:40Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:20Z",
+          "window": "13.571s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "139740181n",
+                "memory": "91604Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:40Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:23Z",
+          "window": "13.145s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "120898288n",
+                "memory": "15536Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 27.37",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 23066",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 413461",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 22982",
+          "sis3_db_pool_in_use 1",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 1.035676994",
+          "sis3_db_pool_wait_total 201",
+          "sis4_admission_rejected_total{lane=\"read\"} 1965",
+          "sis4_admission_rejected_total{lane=\"write\"} 7",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 59",
+          "sis4_cache_operations_total{outcome=\"error\"} 59",
+          "sis4_cache_operations_total{outcome=\"hit\"} 413052",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 350",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:38:45.660533+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:45Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:31Z",
+          "window": "16.648s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "477781475n",
+                "memory": "24740Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:45Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:30Z",
+          "window": "11.784s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1351069n",
+                "memory": "8672Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:45Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:31Z",
+          "window": "29.537s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "13588990n",
+                "memory": "333628Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:45Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:16Z",
+          "window": "29.861s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "1330163n",
+                "memory": "83128Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:45Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:20Z",
+          "window": "13.571s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "139740181n",
+                "memory": "91604Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:45Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:23Z",
+          "window": "13.145s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "120898288n",
+                "memory": "15536Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 29.83",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 25167",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 451244",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 25081",
+          "sis3_db_pool_in_use 0",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 1.036049411",
+          "sis3_db_pool_wait_total 202",
+          "sis4_admission_rejected_total{lane=\"read\"} 2015",
+          "sis4_admission_rejected_total{lane=\"write\"} 7",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 59",
+          "sis4_cache_operations_total{outcome=\"error\"} 59",
+          "sis4_cache_operations_total{outcome=\"hit\"} 450801",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 384",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:38:50.784086+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:50Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:43Z",
+          "window": "12.085s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "484740173n",
+                "memory": "23328Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:50Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:46Z",
+          "window": "15.429s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1395813n",
+                "memory": "8716Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:50Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:42Z",
+          "window": "10.695s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "11446189n",
+                "memory": "334676Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:50Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:36Z",
+          "window": "19.705s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "293783n",
+                "memory": "82872Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:50Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:47Z",
+          "window": "26.873s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "144634875n",
+                "memory": "96364Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:50Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:38Z",
+          "window": "15.832s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "120816700n",
+                "memory": "15536Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 32.27",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 27269",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 489050",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 27181",
+          "sis3_db_pool_in_use 0",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 1.036485203",
+          "sis3_db_pool_wait_total 203",
+          "sis4_admission_rejected_total{lane=\"read\"} 2028",
+          "sis4_admission_rejected_total{lane=\"write\"} 7",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 59",
+          "sis4_cache_operations_total{outcome=\"error\"} 59",
+          "sis4_cache_operations_total{outcome=\"hit\"} 488607",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 384",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:38:55.912448+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:55Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:43Z",
+          "window": "12.085s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "484740173n",
+                "memory": "23328Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:55Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:46Z",
+          "window": "15.429s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1395813n",
+                "memory": "8716Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:55Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:42Z",
+          "window": "10.695s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "11446189n",
+                "memory": "334676Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:55Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:36Z",
+          "window": "19.705s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "293783n",
+                "memory": "82872Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:55Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:47Z",
+          "window": "26.873s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "144634875n",
+                "memory": "96364Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:38:55Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:38Z",
+          "window": "15.832s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "120816700n",
+                "memory": "15536Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 34.73",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 29371",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 526894",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 29284",
+          "sis3_db_pool_in_use 1",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 1.036485203",
+          "sis3_db_pool_wait_total 203",
+          "sis4_admission_rejected_total{lane=\"read\"} 2031",
+          "sis4_admission_rejected_total{lane=\"write\"} 7",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 59",
+          "sis4_cache_operations_total{outcome=\"error\"} 59",
+          "sis4_cache_operations_total{outcome=\"hit\"} 526451",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 384",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:39:01.034104+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:01Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:43Z",
+          "window": "12.085s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "484740173n",
+                "memory": "23328Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:01Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:46Z",
+          "window": "15.429s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1395813n",
+                "memory": "8716Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:01Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:42Z",
+          "window": "10.695s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "11446189n",
+                "memory": "334676Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:01Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:36Z",
+          "window": "19.705s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "293783n",
+                "memory": "82872Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:01Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:47Z",
+          "window": "26.873s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "144634875n",
+                "memory": "96364Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:01Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:38Z",
+          "window": "15.832s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "120816700n",
+                "memory": "15536Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 37.17",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 31471",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 564691",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 31384",
+          "sis3_db_pool_in_use 1",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 1.036536203",
+          "sis3_db_pool_wait_total 204",
+          "sis4_admission_rejected_total{lane=\"read\"} 2031",
+          "sis4_admission_rejected_total{lane=\"write\"} 7",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 59",
+          "sis4_cache_operations_total{outcome=\"error\"} 59",
+          "sis4_cache_operations_total{outcome=\"hit\"} 564248",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 384",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T20:39:06.155597+00:00",
+      "ready_api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "api_pods": [
+        "api-58587bb5d8-5tfcd"
+      ],
+      "hpa": [],
+      "resource_metrics": [
+        {
+          "metadata": {
+            "name": "api-58587bb5d8-5tfcd",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:06Z",
+            "labels": {
+              "app": "sis4-api",
+              "pod-template-hash": "58587bb5d8"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:54Z",
+          "window": "10.931s",
+          "containers": [
+            {
+              "name": "api",
+              "usage": {
+                "cpu": "477743390n",
+                "memory": "23640Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "image-worker-7d5bd9b898-vhfbw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:06Z",
+            "labels": {
+              "app": "sis4-image-worker",
+              "pod-template-hash": "7d5bd9b898"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:56Z",
+          "window": "10.279s",
+          "containers": [
+            {
+              "name": "image-worker",
+              "usage": {
+                "cpu": "1350617n",
+                "memory": "8748Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "kafka-fc48f8c6d-96l6r",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:06Z",
+            "labels": {
+              "app": "sis4-kafka",
+              "pod-template-hash": "fc48f8c6d"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:57Z",
+          "window": "15.439s",
+          "containers": [
+            {
+              "name": "kafka",
+              "usage": {
+                "cpu": "11077725n",
+                "memory": "333840Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "minio-54ffc7968c-ncrxw",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:06Z",
+            "labels": {
+              "app": "sis4-minio",
+              "pod-template-hash": "54ffc7968c"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:55Z",
+          "window": "19.575s",
+          "containers": [
+            {
+              "name": "minio",
+              "usage": {
+                "cpu": "716015n",
+                "memory": "83408Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "postgres-685f9b6c44-kdbzq",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:06Z",
+            "labels": {
+              "app": "sis4-postgres",
+              "pod-template-hash": "685f9b6c44"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:47Z",
+          "window": "26.873s",
+          "containers": [
+            {
+              "name": "postgres",
+              "usage": {
+                "cpu": "144634875n",
+                "memory": "96364Ki"
+              }
+            }
+          ]
+        },
+        {
+          "metadata": {
+            "name": "redis-646bcb7d54-2x7h7",
+            "namespace": "sis4",
+            "creationTimestamp": "2026-12-04T20:39:06Z",
+            "labels": {
+              "app": "sis4-redis",
+              "pod-template-hash": "646bcb7d54"
+            }
+          },
+          "timestamp": "2026-12-04T20:38:55Z",
+          "window": "17.039s",
+          "containers": [
+            {
+              "name": "redis",
+              "usage": {
+                "cpu": "120318680n",
+                "memory": "15788Ki"
+              }
+            }
+          ]
+        }
+      ],
+      "counters": {
+        "api-58587bb5d8-5tfcd": [
+          "process_cpu_seconds_total 39.6",
+          "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 33571",
+          "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 602391",
+          "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 33479",
+          "sis3_db_pool_in_use 1",
+          "sis3_db_pool_limit 8",
+          "sis3_db_pool_open 8",
+          "sis3_db_pool_wait_seconds_total 1.042467992",
+          "sis3_db_pool_wait_total 211",
+          "sis4_admission_rejected_total{lane=\"read\"} 2133",
+          "sis4_admission_rejected_total{lane=\"write\"} 7",
+          "sis4_cache_operations_total{outcome=\"bypass\"} 59",
+          "sis4_cache_operations_total{outcome=\"error\"} 59",
+          "sis4_cache_operations_total{outcome=\"hit\"} 601948",
+          "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+          "sis4_cache_operations_total{outcome=\"miss\"} 384",
+          "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+        ]
+      }
+    }
+  ],
+  "after": {
+    "at": "2026-12-04T20:39:10.729546+00:00",
+    "ready_api_pods": [
+      "api-58587bb5d8-5tfcd"
+    ],
+    "api_pods": [
+      "api-58587bb5d8-5tfcd"
+    ],
+    "hpa": [],
+    "resource_metrics": [
+      {
+        "metadata": {
+          "name": "api-58587bb5d8-5tfcd",
+          "namespace": "sis4",
+          "creationTimestamp": "2026-12-04T20:39:10Z",
+          "labels": {
+            "app": "sis4-api",
+            "pod-template-hash": "58587bb5d8"
+          }
+        },
+        "timestamp": "2026-12-04T20:38:54Z",
+        "window": "10.931s",
+        "containers": [
+          {
+            "name": "api",
+            "usage": {
+              "cpu": "477743390n",
+              "memory": "23640Ki"
+            }
+          }
+        ]
+      },
+      {
+        "metadata": {
+          "name": "image-worker-7d5bd9b898-vhfbw",
+          "namespace": "sis4",
+          "creationTimestamp": "2026-12-04T20:39:10Z",
+          "labels": {
+            "app": "sis4-image-worker",
+            "pod-template-hash": "7d5bd9b898"
+          }
+        },
+        "timestamp": "2026-12-04T20:38:56Z",
+        "window": "10.279s",
+        "containers": [
+          {
+            "name": "image-worker",
+            "usage": {
+              "cpu": "1350617n",
+              "memory": "8748Ki"
+            }
+          }
+        ]
+      },
+      {
+        "metadata": {
+          "name": "kafka-fc48f8c6d-96l6r",
+          "namespace": "sis4",
+          "creationTimestamp": "2026-12-04T20:39:10Z",
+          "labels": {
+            "app": "sis4-kafka",
+            "pod-template-hash": "fc48f8c6d"
+          }
+        },
+        "timestamp": "2026-12-04T20:38:57Z",
+        "window": "15.439s",
+        "containers": [
+          {
+            "name": "kafka",
+            "usage": {
+              "cpu": "11077725n",
+              "memory": "333840Ki"
+            }
+          }
+        ]
+      },
+      {
+        "metadata": {
+          "name": "minio-54ffc7968c-ncrxw",
+          "namespace": "sis4",
+          "creationTimestamp": "2026-12-04T20:39:10Z",
+          "labels": {
+            "app": "sis4-minio",
+            "pod-template-hash": "54ffc7968c"
+          }
+        },
+        "timestamp": "2026-12-04T20:38:55Z",
+        "window": "19.575s",
+        "containers": [
+          {
+            "name": "minio",
+            "usage": {
+              "cpu": "716015n",
+              "memory": "83408Ki"
+            }
+          }
+        ]
+      },
+      {
+        "metadata": {
+          "name": "postgres-685f9b6c44-kdbzq",
+          "namespace": "sis4",
+          "creationTimestamp": "2026-12-04T20:39:10Z",
+          "labels": {
+            "app": "sis4-postgres",
+            "pod-template-hash": "685f9b6c44"
+          }
+        },
+        "timestamp": "2026-12-04T20:38:47Z",
+        "window": "26.873s",
+        "containers": [
+          {
+            "name": "postgres",
+            "usage": {
+              "cpu": "144634875n",
+              "memory": "96364Ki"
+            }
+          }
+        ]
+      },
+      {
+        "metadata": {
+          "name": "redis-646bcb7d54-2x7h7",
+          "namespace": "sis4",
+          "creationTimestamp": "2026-12-04T20:39:10Z",
+          "labels": {
+            "app": "sis4-redis",
+            "pod-template-hash": "646bcb7d54"
+          }
+        },
+        "timestamp": "2026-12-04T20:38:55Z",
+        "window": "17.039s",
+        "containers": [
+          {
+            "name": "redis",
+            "usage": {
+              "cpu": "120318680n",
+              "memory": "15788Ki"
+            }
+          }
+        ]
+      }
+    ],
+    "counters": {
+      "api-58587bb5d8-5tfcd": [
+        "process_cpu_seconds_total 41.08",
+        "sis2_requests_total{operation=\"CreateImage\",outcome=\"success\",protocol=\"rest\"} 34850",
+        "sis2_requests_total{operation=\"GetImage\",outcome=\"success\",protocol=\"rest\"} 625392",
+        "sis2_requests_total{operation=\"ListUserImages\",outcome=\"success\",protocol=\"rest\"} 34757",
+        "sis3_db_pool_in_use 0",
+        "sis3_db_pool_limit 8",
+        "sis3_db_pool_open 8",
+        "sis3_db_pool_wait_seconds_total 1.042467992",
+        "sis3_db_pool_wait_total 211",
+        "sis4_admission_rejected_total{lane=\"read\"} 2133",
+        "sis4_admission_rejected_total{lane=\"write\"} 7",
+        "sis4_cache_operations_total{outcome=\"bypass\"} 59",
+        "sis4_cache_operations_total{outcome=\"error\"} 59",
+        "sis4_cache_operations_total{outcome=\"hit\"} 624898",
+        "sis4_cache_operations_total{outcome=\"invalidation\"} 0",
+        "sis4_cache_operations_total{outcome=\"miss\"} 435",
+        "sis4_cache_operations_total{outcome=\"rejected_fill\"} 0"
+      ]
+    }
+  },
+  "metrics": {
+    "iteration_duration": {
+      "values": {
+        "p(99)": 4.084814019999997,
+        "max": 2000.135085,
+        "avg": 0.3955263936865113,
+        "med": 0.15725,
+        "p(95)": 0.7882520499999988
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 3.9420117499999976,
+        "max": 70.505208,
+        "avg": 0.3091300319003644,
+        "med": 0.127583,
+        "p(95)": 0.74108305
+      }
+    },
+    "sis4_succeeded": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 694777,
+        "rate": 8101.787418581063
+      }
+    },
+    "vus_max": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "max": 256,
+        "value": 256,
+        "min": 256
+      }
+    },
+    "sis4_rejected": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 2140,
+        "rate": 24.954517889572443
+      }
+    },
+    "vus": {
+      "contains": "default",
+      "values": {
+        "value": 2,
+        "min": 0,
+        "max": 5
+      },
+      "type": "gauge"
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 0.7222940499999988,
+        "p(99)": 3.9099092299999683,
+        "max": 70.4885,
+        "avg": 0.2938687370616452,
+        "med": 0.112792
+      }
+    },
+    "http_req_failed": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0.003074958388337255,
+        "passes": 2143,
+        "fails": 694777
+      }
+    },
+    "sis4_get_ms": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 0.38794364999999886,
+        "p(99)": 3.7355605899999995,
+        "max": 70.505208,
+        "avg": 0.2705772222317835,
+        "med": 0.123875
+      }
+    },
+    "sis4_timed_out": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 3,
+        "rate": 0.03498296900407352
+      }
+    },
+    "data_sent": {
+      "contains": "data",
+      "values": {
+        "count": 79430014,
+        "rate": 926232.572585042
+      },
+      "type": "counter"
+    },
+    "iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 696920,
+        "rate": 8126.77691943964
+      }
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0,
+        "med": 0,
+        "p(95)": 0,
+        "p(99)": 0,
+        "max": 0
+      }
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.006215121384089266,
+        "med": 0.004625,
+        "p(95)": 0.018958,
+        "p(99)": 0.039583,
+        "max": 3.7265
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.2797595440090873,
+        "med": 0.127458,
+        "p(95)": 0.727125,
+        "p(99)": 3.10120824,
+        "max": 70.505208
+      }
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 0.041667,
+        "max": 30.504041,
+        "avg": 0.009046173454628685,
+        "med": 0.007166,
+        "p(95)": 0.023458
+      }
+    },
+    "sis4_create_ms": {
+      "values": {
+        "avg": 0.9739340127417713,
+        "med": 0.720167,
+        "p(95)": 1.5604684999999985,
+        "p(99)": 6.358337499999999,
+        "max": 64.788667
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "http_req_connecting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 0.0505,
+        "max": 1068.055834,
+        "avg": 0.04718677355076629,
+        "med": 0,
+        "p(95)": 0
+      }
+    },
+    "dropped_iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 82,
+        "rate": 0.9562011527780095
+      }
+    },
+    "sis4_success_ms": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 0.127458,
+        "p(95)": 0.727125,
+        "p(99)": 3.10120824,
+        "max": 70.505208,
+        "avg": 0.2797595440090873
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 0.07175,
+        "max": 1068.067626,
+        "avg": 0.04864357036242432,
+        "med": 0.00075,
+        "p(95)": 0.001875
+      }
+    },
+    "data_received": {
+      "contains": "data",
+      "values": {
+        "count": 443161605,
+        "rate": 5167702.897170158
+      },
+      "type": "counter"
+    },
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 696920,
+        "rate": 8126.77691943964
+      }
+    },
+    "sis4_list_ms": {
+      "contains": "time",
+      "values": {
+        "p(99)": 3.3146999999999993,
+        "max": 48.702833,
+        "avg": 0.3382766250932695,
+        "med": 0.204917,
+        "p(95)": 0.4734894999999999
+      },
+      "type": "trend"
+    }
+  }
+}
